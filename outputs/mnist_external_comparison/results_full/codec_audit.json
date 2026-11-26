@@ -1,0 +1,61 @@
+[
+  {
+    "method": "Hetero-SSFL",
+    "rounds": 2,
+    "original": {
+      "total_bytes": 11509840,
+      "up_bytes": 1007680,
+      "down_bytes": 10502160,
+      "messages": 25
+    },
+    "compact": {
+      "total_bytes": 1312540,
+      "up_bytes": 984010,
+      "down_bytes": 328530,
+      "messages": 25
+    },
+    "layouts": {
+      "raw": 15,
+      "kernel_blocks": 10
+    }
+  },
+  {
+    "method": "FLESD",
+    "rounds": 2,
+    "original": {
+      "total_bytes": 16951940,
+      "up_bytes": 10502250,
+      "down_bytes": 6449690,
+      "messages": 20
+    },
+    "compact": {
+      "total_bytes": 11685600,
+      "up_bytes": 5253860,
+      "down_bytes": 6431740,
+      "messages": 20
+    },
+    "layouts": {
+      "triangle": 10,
+      "raw": 10
+    }
+  },
+  {
+    "method": "FedMKD",
+    "rounds": 2,
+    "original": {
+      "total_bytes": 14319946,
+      "up_bytes": 7159968,
+      "down_bytes": 7159978,
+      "messages": 20
+    },
+    "compact": {
+      "total_bytes": 14258546,
+      "up_bytes": 7129268,
+      "down_bytes": 7129278,
+      "messages": 20
+    },
+    "layouts": {
+      "raw": 20
+    }
+  }
+]

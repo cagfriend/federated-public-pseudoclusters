@@ -1,0 +1,14 @@
+{
+  "manifest_sha256": "aa20e3b0dde9f5ab33fa313df949e6aebae158db0c42536424f4497c587b6118",
+  "runs": {
+    "1501_iid_B.json": "8741a90baa82e5ce47f9cb955767868b105dbf713bbb2fe0d1040ba464f5d8f6",
+    "1501_iid_C.json": "fbbd3f63d2ff9ae32fc9bedd1d1c62492c15a2c48f9446830c38b05295769764",
+    "1501_dirichlet_0.1_B.json": "8c04fd551bedca8145d9fed0ec5ea4feabff57755fa9a95b83935ed354336a3b",
+    "1501_dirichlet_0.1_C.json": "9584e9246ab973f8878eaed2d91cd03f01876e7ed96e5681fb40dce046e17105",
+    "1502_iid_B.json": "ec50976325e9c17b61cde76e39a69a21a5c33fdcffb51daff0881a5ae6543f0d",
+    "1502_iid_C.json": "1f589eff6dc43c8cf7993c65c8f970d700b6ebd5ab771138c13b7528d64b79d0",
+    "1502_dirichlet_0.1_B.json": "d350b9c42fa41c2bd6b9219ed24e6fa1a9474c058e9c5416db1c06897ff8bf5d",
+    "1502_dirichlet_0.1_C.json": "603be0f7d9ce2825906c004b0a1554a5d463399ed77be349feb0832ed4a1412d"
+  },
+  "paired_sha256": "cab928ea026c4b6b0bf4849938d11bc086d8f19e1abb87eb1f6015969c9973c4"
+}

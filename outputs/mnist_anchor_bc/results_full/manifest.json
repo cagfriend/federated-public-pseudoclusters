@@ -1,0 +1,130 @@
+{
+  "preset": "full",
+  "configs": {
+    "1501": {
+      "preset": "pilot",
+      "seed": 1501,
+      "rounds": 300,
+      "widths": [
+        128,
+        128,
+        128,
+        256,
+        256,
+        256
+      ],
+      "capacities": [
+        250,
+        500,
+        750,
+        250,
+        500,
+        750
+      ],
+      "public_size": 512,
+      "test_size": 2000,
+      "local_batch": 64,
+      "public_batch": 64,
+      "public_steps": 2,
+      "lr": 0.001,
+      "alignment_weight": 1.0,
+      "global_width": 256,
+      "classes": 10,
+      "ae_epochs": 0,
+      "ae_lr": 0.001,
+      "head_lr": 0.1,
+      "private_batch": 128,
+      "relation_batch": 64,
+      "public_weights": [
+        0.125,
+        0.5,
+        0.5,
+        0.125,
+        0.5,
+        0.5
+      ],
+      "eval_every": 10,
+      "device": "cpu",
+      "threads": 1,
+      "partitions": [
+        "iid",
+        "dirichlet_0.1"
+      ],
+      "dataset": "MNIST",
+      "ae_batch_size": 64,
+      "public_encoder_lr": 0.1
+    },
+    "1502": {
+      "preset": "pilot",
+      "seed": 1502,
+      "rounds": 300,
+      "widths": [
+        128,
+        128,
+        128,
+        256,
+        256,
+        256
+      ],
+      "capacities": [
+        250,
+        500,
+        750,
+        250,
+        500,
+        750
+      ],
+      "public_size": 512,
+      "test_size": 2000,
+      "local_batch": 64,
+      "public_batch": 64,
+      "public_steps": 2,
+      "lr": 0.001,
+      "alignment_weight": 1.0,
+      "global_width": 256,
+      "classes": 10,
+      "ae_epochs": 0,
+      "ae_lr": 0.001,
+      "head_lr": 0.1,
+      "private_batch": 128,
+      "relation_batch": 64,
+      "public_weights": [
+        0.125,
+        0.5,
+        0.5,
+        0.125,
+        0.5,
+        0.5
+      ],
+      "eval_every": 10,
+      "device": "cpu",
+      "threads": 1,
+      "partitions": [
+        "iid",
+        "dirichlet_0.1"
+      ],
+      "dataset": "MNIST",
+      "ae_batch_size": 64,
+      "public_encoder_lr": 0.1
+    }
+  },
+  "scopes": [
+    "B",
+    "C"
+  ],
+  "anchors": 32,
+  "temperature": 0.1,
+  "weight": 1.0,
+  "anchor_bits": 8,
+  "main_bits": 4,
+  "sync_every": 1,
+  "sources": {
+    "mnist_anchor_bc/run.py": "b1578ef1fbd99d693bcc623b1c12ac7878f0585a2be1c13b26a41940a641b3bb",
+    "mnist_soft_teacher/run.py": "b5d47ca3f1e83992b5fd3e6e35efd1ea39e7b5f43ebb12992b1635042906f87a",
+    "mnist_soft_teacher/wire.py": "f8222dec440abda426127015b97d155fb92e9544125bfd1a5da4730aeba73d47",
+    "public_scaling/protocol.py": "2f21377654a6bb4a8af86161895e9706b39e41fbe802acfd4a0dd6b1342155b2",
+    "public_scaling/codec.py": "582e351a61ead412ca8eece559d3d164184f8dae0ce384f0c5c0071087c91583",
+    "mnist_trainable_relations/engine.py": "8ef564f4085ce1891aa9c44ca582749d73e44125259970da32e23edb3020c0dc"
+  },
+  "reference": "1ea29035b198ea7436e941c0792093a9ce304a7e6f2815528fd920f18e0e8d3b"
+}

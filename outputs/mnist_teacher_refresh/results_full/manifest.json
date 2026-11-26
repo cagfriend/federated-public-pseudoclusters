@@ -1,0 +1,127 @@
+{
+  "preset": "full",
+  "configs": {
+    "1501": {
+      "preset": "pilot",
+      "seed": 1501,
+      "rounds": 300,
+      "widths": [
+        128,
+        128,
+        128,
+        256,
+        256,
+        256
+      ],
+      "capacities": [
+        250,
+        500,
+        750,
+        250,
+        500,
+        750
+      ],
+      "public_size": 512,
+      "test_size": 2000,
+      "local_batch": 64,
+      "public_batch": 64,
+      "public_steps": 2,
+      "lr": 0.001,
+      "alignment_weight": 1.0,
+      "global_width": 256,
+      "classes": 10,
+      "ae_epochs": 0,
+      "ae_lr": 0.001,
+      "head_lr": 0.1,
+      "private_batch": 128,
+      "relation_batch": 64,
+      "public_weights": [
+        0.125,
+        0.5,
+        0.5,
+        0.125,
+        0.5,
+        0.5
+      ],
+      "eval_every": 10,
+      "device": "cpu",
+      "threads": 1,
+      "partitions": [
+        "iid",
+        "dirichlet_0.1"
+      ],
+      "dataset": "MNIST",
+      "ae_batch_size": 64,
+      "public_encoder_lr": 0.1
+    },
+    "1502": {
+      "preset": "pilot",
+      "seed": 1502,
+      "rounds": 300,
+      "widths": [
+        128,
+        128,
+        128,
+        256,
+        256,
+        256
+      ],
+      "capacities": [
+        250,
+        500,
+        750,
+        250,
+        500,
+        750
+      ],
+      "public_size": 512,
+      "test_size": 2000,
+      "local_batch": 64,
+      "public_batch": 64,
+      "public_steps": 2,
+      "lr": 0.001,
+      "alignment_weight": 1.0,
+      "global_width": 256,
+      "classes": 10,
+      "ae_epochs": 0,
+      "ae_lr": 0.001,
+      "head_lr": 0.1,
+      "private_batch": 128,
+      "relation_batch": 64,
+      "public_weights": [
+        0.125,
+        0.5,
+        0.5,
+        0.125,
+        0.5,
+        0.5
+      ],
+      "eval_every": 10,
+      "device": "cpu",
+      "threads": 1,
+      "partitions": [
+        "iid",
+        "dirichlet_0.1"
+      ],
+      "dataset": "MNIST",
+      "ae_batch_size": 64,
+      "public_encoder_lr": 0.1
+    }
+  },
+  "methods": [
+    "center5_aggregate",
+    "center5_self",
+    "consensus5_aggregate",
+    "consensus5_self"
+  ],
+  "sources": {
+    "C:\\Users\\tjp\\Documents\\Codex\\2026-10-14\\new-chat\\experiments\\mnist_teacher_refresh\\run.py": "a9a17c0b57ce79df2c31fd00d9e1ead6e427a7c016f4fb23e4246f120728a833",
+    "C:\\Users\\tjp\\Documents\\Codex\\2026-10-14\\new-chat\\experiments\\mnist_trainable_relations\\engine.py": "8ef564f4085ce1891aa9c44ca582749d73e44125259970da32e23edb3020c0dc",
+    "C:\\Users\\tjp\\Documents\\Codex\\2026-10-14\\new-chat\\experiments\\mnist_feature_votes\\run.py": "aa1c7b9c89597aab4767834fc7870cd002147a0e134a61b430650aefb8b890e8",
+    "C:\\Users\\tjp\\Documents\\Codex\\2026-10-14\\new-chat\\experiments\\public_scaling\\protocol.py": "2f21377654a6bb4a8af86161895e9706b39e41fbe802acfd4a0dd6b1342155b2",
+    "C:\\Users\\tjp\\Documents\\Codex\\2026-10-14\\new-chat\\experiments\\public_scaling\\codec.py": "582e351a61ead412ca8eece559d3d164184f8dae0ce384f0c5c0071087c91583"
+  },
+  "reference_sha256": "6823eabc7e296ab34a335d66fb90c05b835840ed550d976761664b1bb199e7e4",
+  "torch": "2.7.1+cu118",
+  "numpy": "1.26.4"
+}

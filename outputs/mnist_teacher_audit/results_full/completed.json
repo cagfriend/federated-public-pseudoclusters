@@ -1,0 +1,7 @@
+{
+  "preset": "full",
+  "rows": 1152,
+  "source_sha256": "3e45ff16afa6217e9579c78f0f7031392cf5ed3c2128cc81daeb5b36a28263fe",
+  "reference_manifest": "ed09c0681963868b40b7afb0b8ea587979e08bd8fd4ab3e3092c50019d1d0fe6",
+  "metrics_sha256": "cbee97c0f5429713e4c80206dc1fa63a99c92e86883800a1ef62eeb1879c789f"
+}

@@ -1,0 +1,1 @@
+"""Paired teacher-signal diagnostic."""

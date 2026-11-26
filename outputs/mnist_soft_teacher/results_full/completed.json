@@ -1,0 +1,33 @@
+{
+  "manifest_sha256": "35f73483be02c6a71864257e6035eb6b0a808a8db3f1e8911433b3ba75401ff3",
+  "runs": {
+    "1501_iid_4bit_aggregate.json": "de888dddf7b25e2e1f63214921541c96e4dc4efec9a0040975327b4a9078be12",
+    "1501_iid_4bit_self.json": "05a11b92c4411581745b0ad3b005522b9aba6609ea3391cd40ce809e7eb34008",
+    "1501_iid_8bit_aggregate.json": "0af06c0eaf37a6e155183d3c7d6c9cf7d1506c1d79eb5c107742966892470886",
+    "1501_iid_8bit_self.json": "ae6d4fb450f002470d52278741c7942586b5927c8bc98b7755eb79a7356b03e9",
+    "1501_iid_16bit_aggregate.json": "14b5bf4f1c1d1a7447e3ebaf31b9f5f275842eb9da69cca4f979b4dfbee8ef51",
+    "1501_iid_16bit_self.json": "f27ef34c939aade575d132e75d1f2bd9eede866df791a2c1a8a2b79a9e3ec543",
+    "1501_dirichlet_0.1_4bit_aggregate.json": "3c9afea3a5875e964669000ccfc70e499bb9459cbd63274286a75f879a70f0d4",
+    "1501_dirichlet_0.1_4bit_self.json": "1fdc09ed8529cb80601de7db2d6398d871564ba3d475ffdc82f482ff5512d1e8",
+    "1501_dirichlet_0.1_8bit_aggregate.json": "cd9e270d21d743ee84602ea22b429531ac5268c8d32e804d9b630d392102d2d6",
+    "1501_dirichlet_0.1_8bit_self.json": "10de6ba21a6538238ffda2cbb4b29e35db3201388b7bca7a43d23b681354fa31",
+    "1501_dirichlet_0.1_16bit_aggregate.json": "d8a7cf275cc218ee4c8eec5a876db2200d0bd40799df719cf744d5b5e5468775",
+    "1501_dirichlet_0.1_16bit_self.json": "a1f11c7ae8b2b19f4c73ee83e7ef840b6a8c6c7359d46089e4b4dbdffbe7f796",
+    "1502_iid_4bit_aggregate.json": "eb96cc6096968b04e96697b8ac2baacaf5e12a7621d83db795ab86a16d63df25",
+    "1502_iid_4bit_self.json": "3c93120a2aa58d0f120d12d53c3356ddce1fae35845491122a116e2ce8769432",
+    "1502_iid_8bit_aggregate.json": "327ed0358d7fbb3c96408f54f0f9fdbaf230d18f34eb6fa34f9a91a6321b004e",
+    "1502_iid_8bit_self.json": "c72fd34269f56f2a4bc2e0a0a10c13151e44aac0932a160daeb020ecc5481d65",
+    "1502_iid_16bit_aggregate.json": "6d4548688ae1a59270d6ba558097bf4c6192c44def78bff780208c26c389de94",
+    "1502_iid_16bit_self.json": "f90ebd27c926ac021344c2b850e3a2945bafa97d3d3767cc465cdde44203cdad",
+    "1502_dirichlet_0.1_4bit_aggregate.json": "adcba9c71d271e2d9093191de6d676c81e92f3a799f8fa170dc52c63483f2713",
+    "1502_dirichlet_0.1_4bit_self.json": "cf03389da25a78f0c2121817017cfcc77025f9ba34c69b81df077506202b698f",
+    "1502_dirichlet_0.1_8bit_aggregate.json": "f8c6366b28b57233023549e48a1bab9545ea24fc1828042d125d4e35f0f4b65e",
+    "1502_dirichlet_0.1_8bit_self.json": "85245af5aa75e1ae8a7ba35283670a8795d4100f1ba05675ab7a637b0e805d0e",
+    "1502_dirichlet_0.1_16bit_aggregate.json": "467df69ba825982af0880bdc5505641bd74d882d0ead8164ce557afa463f0fa0",
+    "1502_dirichlet_0.1_16bit_self.json": "46bd3d187040a55ea442204bba6f9db8975d74e2c42250d9f2d9539e16a9f260"
+  },
+  "reports": {
+    "curves": "b3ff6886e0729251196b474390d72362e0b7d5848c6d7822358a9b30db3d78f1",
+    "paired": "61255152fe73561fcba1547f8cc8734f0a483aeb5836ec75fb3031706957b8c2"
+  }
+}

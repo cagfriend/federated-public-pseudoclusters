@@ -1,0 +1,13 @@
+{
+  "manifest_sha256": "2de3cdbf08a79f0b6dbfd6b36c1fe39630778fc6e11ca4c4cc7e19df74d5c4b3",
+  "runs": {
+    "1501_iid_oracle_feature.json": "d5cefde8afd2831525bf879343b88dbc855fcb34aea4ec130c2d52e0330107ae",
+    "1501_iid_shuffled_feature.json": "d9877f9b49f78d66045f9606527d2b92d32e45503b5d39440ff8f0d9fe29ff02",
+    "1501_dirichlet_0.1_oracle_feature.json": "ed492735ee85df673e5c0ade66ead513da4e07e195d258b23c4d0487bff251bd",
+    "1501_dirichlet_0.1_shuffled_feature.json": "22c941c4d8d68a0b303ea57690a40f92aff7aa2f82541a2dcf4f77f917ccc8b9",
+    "1502_iid_oracle_feature.json": "0247c7f1b9932b94f6a9ce590e34586c49d1ba661990d4542a14ff31afe7ea2f",
+    "1502_iid_shuffled_feature.json": "6624fd33fc3e10c20f8dddd0224d90bc7bed03d0f40e7ecede640b55d9631989",
+    "1502_dirichlet_0.1_oracle_feature.json": "73ec7371d1450aa4c07aec29a619bcb239e9a56e7760fa5cae4cad5d5678ab3f",
+    "1502_dirichlet_0.1_shuffled_feature.json": "f8111d3684f6079b634df2e5c4e38cd084b5379e0f8f3161c857203ce2077ca6"
+  }
+}

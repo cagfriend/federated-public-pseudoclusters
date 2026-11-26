@@ -1,0 +1,30 @@
+{
+  "completed": 24,
+  "planned": 24,
+  "runs": {
+    "1401_iid_D-256.json": "3b392fdb94dfa2febcd8d5c16333ce5576be215cefef5a295a044eaf5e606ab5",
+    "1401_iid_D-1024.json": "9a9237b10deb78fc0e6b9b0dbef93beaccd0bbad79fb24bee9170047b0f5ffb8",
+    "1401_iid_D-2048.json": "67e1f214f3cda09376fa0def78c6b4013599e4c9251d8c0b73063105ef961c6a",
+    "1401_iid_Hetero-SSFL.json": "84b923033a433fce597cdefc824db6f87f938e2d19b8a98ef93935f7120a1145",
+    "1401_iid_FLESD.json": "24d1b77e5eaf4453fae32e27b7de4ec33aece55daed719a954561cccb82427a8",
+    "1401_iid_FedMKD.json": "d29a7522953026390a0e6cf6cf4f15e13a567bef0de0e8971dfce6b5d9cc0712",
+    "1401_dirichlet_0.1_D-256.json": "7b5fe48b30e5cdabc57ae282af42b5e65a66f03cb0701e0e2cff525fac6ec295",
+    "1401_dirichlet_0.1_D-1024.json": "2f7af2cfa6a460b7f77b70c806eba92c7b8c1be09cc444ea09381d20c0b323b6",
+    "1401_dirichlet_0.1_D-2048.json": "a783fb7b5727d2da94ca3ccb9a044e91f5ab33397fa5b9cba0d215c583655a52",
+    "1401_dirichlet_0.1_Hetero-SSFL.json": "5e124217445962cd1eb64a409e8ea8473e2fa45fd44e4e7cf51cbb8d6a1ac632",
+    "1401_dirichlet_0.1_FLESD.json": "c6dbcdbea24743e586c3ccb53b753bc808ac0ac51d5ddd405b2328e1de7f9194",
+    "1401_dirichlet_0.1_FedMKD.json": "a5e211d354339e4c6296bb9fb546ecf1161d29f732cd92d060968129f6716dd7",
+    "1402_iid_D-256.json": "33b40e7fa5373136396c0c17aa6a382a69603284eeea9757a793eba84a354ead",
+    "1402_iid_D-1024.json": "85bdb5fb15b11b10b5352818360627260d12d3116483b1a00c61f3dcba6ffadb",
+    "1402_iid_D-2048.json": "12ced7d8631e6a14203aa863899d1d329713f562a6863b4af04476e3227a6aeb",
+    "1402_iid_Hetero-SSFL.json": "ca7967b9ce2c505622a9e120169340376d4c733d16cecd5ab92a5127b7f8b97c",
+    "1402_iid_FLESD.json": "6a876afc205d623bb034c4f124487792284ef7597146e9803d61b16d0d23558d",
+    "1402_iid_FedMKD.json": "22a59ec3ba87d81683bc7fd9a6d0293ebb12bfd8ea2e7fa265ce73df969bb8d0",
+    "1402_dirichlet_0.1_D-256.json": "80dac582062a909a21a4b3f5ed81df8c33004c1d57e9689b63515074c8c8e50e",
+    "1402_dirichlet_0.1_D-1024.json": "d2207ebfc4aa27fdda5501dc4deb41d179a10483aa9ad2f3a6cd4f097a3ccb0d",
+    "1402_dirichlet_0.1_D-2048.json": "92f2ff2073301a13937dd0857f93d8d7a690f72975db11afb0010cc066e5d434",
+    "1402_dirichlet_0.1_Hetero-SSFL.json": "e08a0e8ee10762dd9ed8cc93a55d22221fe66d0ae5497b58da1365d552016995",
+    "1402_dirichlet_0.1_FLESD.json": "4590fce112e3943a35580ca8802edf62f19efa2afff3011ffb19d549a131b9cb",
+    "1402_dirichlet_0.1_FedMKD.json": "3e26278931a7841c002de800e4ec4dfa7ea976f44ad5c811d858ea8c15d0421a"
+  }
+}

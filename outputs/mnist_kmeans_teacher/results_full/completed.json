@@ -1,0 +1,23 @@
+{
+  "manifest_sha256": "bdbbef7574099d703ab0125c18eb26f3b670751a99e504cdde0c0d0914a78a15",
+  "runs": {
+    "1501_iid_native_aggregate.json": "7073894ef914ef8784d8024b2658469ebdaa4f598672d2ab2e8b89db3a4c40c3",
+    "1501_iid_kmeans_aggregate.json": "5f2d71b4a7c7291b4706995480b0e21e4e543f021da5fce7c10797e71b66de61",
+    "1501_iid_kmeans_self.json": "14c9c6f01eb3c8aa85de60041c05529b12e7cab32b76480331e36e524364948b",
+    "1501_dirichlet_0.1_native_aggregate.json": "3854aee058b9fc3e5c4316ce69f68c81d6fbb61bfa5d44c44767392744db7526",
+    "1501_dirichlet_0.1_kmeans_aggregate.json": "e47b8e68e6fd67caf8859cce6ad754f2d33a35d75b34c6c81040fb93a0a8d7b9",
+    "1501_dirichlet_0.1_kmeans_self.json": "b342062e143719e225a9f3ebd3a5aa03f2de8fdf224b36c5433e0137d02436aa",
+    "1502_iid_native_aggregate.json": "3882ee8b3d4d7fba64441ccb1b817d7434e19f9229d5bcdf123df2687594b7e0",
+    "1502_iid_kmeans_aggregate.json": "714983d8b2bb28190bdc00b114b4cf959bdf30cdf540c9ad35e958e228f35fbe",
+    "1502_iid_kmeans_self.json": "4903edff4a76a6f75f2b14722607a5b759bb2db51328c4a642b022577125ceee",
+    "1502_dirichlet_0.1_native_aggregate.json": "557f98125a5046346333ab85a964bc0dbd0163b7e7cbfcce5948e8a9cf92b3c3",
+    "1502_dirichlet_0.1_kmeans_aggregate.json": "88c9bd94631663e70ced9e1f0748c24916036fc9dcc4d8bbf6aa70f0a0be3156",
+    "1502_dirichlet_0.1_kmeans_self.json": "e8066841a76f7b68b9480e2f6f2a278e94e70181d803f114c4a08592702024aa"
+  },
+  "reports": {
+    "curves": "3c1574ccf81231ab28431125db5d3b723cf0ca26cf0716022186d965e2936f1d",
+    "clients": "4ce9df65c08e92d1d6e76a8458663e5883155c6706c89165c296eee11bad53a7",
+    "paired": "93dab827aacf90c5a5f4b358573c93b47c09f0596a7eb22fb65c6f14b0acee2a",
+    "teacher_rounds": "f7d91b24f1d1df37b0e6b8d849e5108f3b981ccf170ac420079405ee9e80852a"
+  }
+}

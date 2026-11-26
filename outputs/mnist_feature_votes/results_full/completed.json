@@ -1,0 +1,17 @@
+{
+  "manifest_sha256": "ed09c0681963868b40b7afb0b8ea587979e08bd8fd4ab3e3092c50019d1d0fe6",
+  "runs": {
+    "1501_iid_aggregate.json": "e1ec107286a96114db7ee824abc5d7f2f8b1bcc4594036442367065a27498184",
+    "1501_iid_self.json": "e3d54e06d3ee8947845c71a2f2d86e521eee4ec0bc74b90abc77624f0f22ee63",
+    "1501_iid_shuffled.json": "220ccfb45ce6d617f20597974a977fabe7fd91f364551bda2d75076cb5301713",
+    "1501_dirichlet_0.1_aggregate.json": "18fc3c8ac840c1232699c3c363f5e4670ad4ca88cd88ac1199c5d905f41d4563",
+    "1501_dirichlet_0.1_self.json": "605717a4f0834a7015f8c13ba805195752ac011c1669bfadfc6e435a91c4049f",
+    "1501_dirichlet_0.1_shuffled.json": "0e4c3ac62d4f7741ddf0d8119955d45faa14e39452a17ddf91b4177848270ce7",
+    "1502_iid_aggregate.json": "109a5851be5ab1b35034c6658b399ef9a2cff074f01e24f480ed89775d986b8b",
+    "1502_iid_self.json": "927f2096ec759c2e0f990213088cb1ed16b02ec30d825855c9822d5a0efd784c",
+    "1502_iid_shuffled.json": "908b41566ee51f8f87bdc4c711bfbd216f7406c04acc0308ea843d75d274cf23",
+    "1502_dirichlet_0.1_aggregate.json": "d0bb3e6567bd01b6deb0bf584f0e449aebc232c637936b66ebe6b83c94885686",
+    "1502_dirichlet_0.1_self.json": "ccd0cfc161e942626dc022dc72112ade18fecf82adf30bcfd2ed09c4a0bf29c1",
+    "1502_dirichlet_0.1_shuffled.json": "d4b93e13aead9cf0cf6f89699d1a9ac9c4679670e457d1934b6da4b48e2c0c4b"
+  }
+}
