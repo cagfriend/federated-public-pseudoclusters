@@ -1,0 +1,18 @@
+{
+  "manifest_sha256": "1fc093e56de95557d7abb8eea0919531f66d4bdd72c9f533620b90ace3b9c7d5",
+  "runs": {
+    "1501_anchored.json": "e4f09181f54ddceef66127ccb24841f5664954f2bd4ee0015e170bfec7737bbf",
+    "1502_anchored.json": "f7ed764252545e0a09122ffb5fe6eec0105a815e0aace896b174785956efca44"
+  },
+  "report_sha256": "99c5f63677423e89b33afc1e679ffca35a4b9241cccf8c29d3718ea3a5aaaf25",
+  "reports": {
+    "summary.csv": "3e477c2f7f6a8f701a2e71963f75e98069e93355f7848694b1f40c505ab26e25",
+    "budget_comparison.csv": "404dae173b63f43c91f8bc5c3265f9b27c82982c141c90ab58b46608d79a4cbf",
+    "curves.csv": "99c5f63677423e89b33afc1e679ffca35a4b9241cccf8c29d3718ea3a5aaaf25",
+    "paired.csv": "991cf6be41240901d15fa9e556f88c2de4f6037b4ad763bab91e6f91914a71db",
+    "github_budget_paired.csv": "87b59b4abf54191659f0052b6ffd9568f29b2abad37ad65e8dcb1d5c588f8de0",
+    "github_comparison.csv": "342244887c802510fa666bd430c6720f345bc526c5affa8cd8550abe45d075a6"
+  },
+  "completed_trajectories": 2,
+  "planned_trajectories": 2
+}

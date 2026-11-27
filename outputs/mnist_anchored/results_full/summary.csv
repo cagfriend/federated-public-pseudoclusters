@@ -1,0 +1,2 @@
+﻿arm,round,cases,encoder_acc_pct,encoder_worst_mean_pct,encoder_absolute_min_pct,encoder_nmi,encoder_ari,native_acc_pct,mean_bytes,max_bytes,budget_enforced,all_within_byte_limit
+anchored,300,2,34.24166666666667,29.574999999999996,29.2,0.3221050613033142,0.20999760231052708,34.03333333333333,80480322.0,81821629,True,True

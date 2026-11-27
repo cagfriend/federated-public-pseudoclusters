@@ -37,13 +37,16 @@ from experiments.public_scaling.certification import make_matching
 TEMPERATURE = 0.1
 
 
-def train_arm(arm, seed, partition, cfg, models, inputs, assessment, edges):
+def train_arm(arm, seed, partition, cfg, models, inputs, assessment, edges,
+              *, dense_wire=None, candidate_width=112, extra_pairs=None, extra_is_self=False):
     """arm is one of:
        local_only
        baseline_peers
        qflesd_1e3_self, qflesd_1e3_peers, qflesd_1e3_shuffled
        qflesd_3e3_self, qflesd_3e3_peers
     """
+    if dense_wire is None:
+        dense_wire = dense.serialize_array
     private, public = inputs['private'], inputs['public']
     clients = [Client(m, x, cfg, i) for i, (m, x) in enumerate(zip(models, private, strict=True))]
     initial = dict(encoder=model_digest([c.model.encoder for c in clients]),
@@ -101,13 +104,14 @@ def train_arm(arm, seed, partition, cfg, models, inputs, assessment, edges):
                 # Pure self control: own 4-bit soft co-clustering codes, 0 bytes
                 targets = [x.astype(np.float64) / 15.0 for x in codes]
 
-            queries, candidates = dense.graph(seed, rnd, len(public))
+            queries, candidates = dense.graph(seed, rnd, len(public), candidate_width)
             teacher_scores = []
+            public_graphs = []
             for i, c in enumerate(clients):
                 cosine, membership = dense.encode_teacher(c, public, fits[i], queries, candidates)
                 if i and communicates:
-                    cosine, n = dense.serialize_array(cosine, rnd, i, 1)
-                    membership, m = dense.serialize_array(membership, rnd, i, 2)
+                    cosine, n = dense_wire(cosine, rnd, i, 1)
+                    membership, m = dense_wire(membership, rnd, i, 2)
                     up += n + m
                 if is_baseline:
                     teacher_scores.append(dense.teacher_from_wire(cosine, membership, queries, candidates))
@@ -118,8 +122,13 @@ def train_arm(arm, seed, partition, cfg, models, inputs, assessment, edges):
                     mem_f = np.divide(mem_f, tot, out=np.full_like(mem_f, 1.0 / mem_f.shape[1]), where=tot != 0)
                     co_f = (mem_f[queries, None] * mem_f[candidates]).sum(axis=2)
                     teacher_scores.append((np.exp((cos_f - 1.0) / TEMPERATURE), np.exp((co_f - 1.0) / TEMPERATURE)))
+                if extra_pairs is not None:
+                    graph, sent = extra_pairs.observe(c, public, rnd, bool(i and communicates and not extra_is_self))
+                    public_graphs.append(graph)
+                    up += sent
 
             teachers = []
+            pair_teachers = []
             for i in range(len(clients)):
                 if is_baseline:
                     chosen = np.mean([v for j, v in enumerate(teacher_scores) if j != i], axis=0)
@@ -128,9 +137,17 @@ def train_arm(arm, seed, partition, cfg, models, inputs, assessment, edges):
                     a = np.mean([v[0] for v in sel], axis=0)
                     b = np.mean([v[1] for v in sel], axis=0)
                     chosen = 0.5 * a / a.sum(axis=1, keepdims=True) + 0.5 * b / b.sum(axis=1, keepdims=True)
+                if extra_pairs is not None:
+                    graphs = [public_graphs[i]] if is_self or extra_is_self else [
+                        value for j, value in enumerate(public_graphs) if j != i]
+                    pairs, sent = extra_pairs.choose(
+                        graphs, queries, candidates, rnd, i, bool(i and communicates and not extra_is_self),
+                        own_graph=None if is_self or extra_is_self else public_graphs[i])
+                    pair_teachers.append(pairs)
+                    down += sent
                 code = np.rint(chosen / chosen.max(axis=1, keepdims=True) * 255).astype(np.uint8)
                 if i and communicates:
-                    code, n = dense.serialize_array(code, rnd, i, 3)
+                    code, n = dense_wire(code, rnd, i, 3)
                     down += n
                 decoded = code.astype(np.float64)
                 dist = decoded / decoded.sum(axis=1, keepdims=True)
@@ -175,7 +192,11 @@ def train_arm(arm, seed, partition, cfg, models, inputs, assessment, edges):
                         similarity = (features[left] * features[right]).sum(dim=1)
                         target = torch.as_tensor(values[ids], dtype=similarity.dtype)
                         loss = (target * (1 - similarity) + (1 - target) * F.relu(similarity - .5).square()).mean()
-                        all_ids = np.unique(np.concatenate((queries[qrows], candidates[qrows].ravel())))
+                        key_ids = [queries[qrows], candidates[qrows].ravel()]
+                        if extra_pairs is not None:
+                            pairs = pair_teachers[c.index][qrows]
+                            key_ids.append(pairs.ravel())
+                        all_ids = np.unique(np.concatenate(key_ids))
                         z = c.model.encode(public[all_ids])
                         qindex = np.searchsorted(all_ids, queries[qrows])
                         cindex = np.searchsorted(all_ids, candidates[qrows])
@@ -185,6 +206,10 @@ def train_arm(arm, seed, partition, cfg, models, inputs, assessment, edges):
                             z_k = mom_enc[c.index](public[all_ids])
                         logits = (z[qindex, None] * z_k[cindex]).sum(dim=2) / TEMPERATURE
                         loss = loss + F.kl_div(F.log_softmax(logits, dim=1), teacher[qrows], reduction='batchmean')
+                        if extra_pairs is not None:
+                            positive, negative = np.searchsorted(all_ids, pairs).T
+                            gap = (z[qindex] * (z_k[negative] - z_k[positive])).sum(dim=1)
+                            loss = loss + extra_pairs.weight * F.relu(extra_pairs.margin + gap).mean()
                         loss.backward()
                         opt.step()
 

@@ -27,12 +27,12 @@ OUTPUT = ROOT / 'outputs/mnist_dense_teacher'
 TEMPERATURE = 0.1
 
 
-def graph(seed, rnd, count):
+def graph(seed, rnd, count, candidate_width=112):
     rng = np.random.default_rng(np.random.SeedSequence([seed, 4823, rnd]))
     order = rng.permutation(count)
     half = count // 2
     queries, pool = order[:half], order[half:]
-    width = min(112, half)
+    width = min(candidate_width, half)
     offsets = rng.permutation(half)[:width]
     candidates = pool[(np.arange(half)[:, None] + offsets) % half]
     return queries, candidates
@@ -245,3 +245,4 @@ def run_case(case):
 
 if __name__ == '__main__':
     main()
+
