@@ -1,0 +1,36 @@
+{
+  "manifest_sha256": "d3c7e1e5527d3e6dedb3d86a2d28c3f8853d242d17e9c4dce5ae1c79b718fae3",
+  "runs": {
+    "1501_iid_qflesd_1e3_self.json": "967c1aa464f7fd9b2806573afb14b289022951740d41cc9afe79034775901b94",
+    "1501_iid_qflesd_1e3_peers.json": "00a9f487fff2bd1cb01e73c132565fe59ab15ff35778ff99cf92d389de922dda",
+    "1501_iid_Hetero-SSFL.json": "db75987128ddbfdd44fb4cb575ab3a7b3be8b7c91198262f64f9545661598d4d",
+    "1501_iid_FedMKD.json": "16a05b4737873c74069aba08da3a9839c25a62d161e183648bdf093265950935",
+    "1501_dirichlet_0.1_qflesd_1e3_self.json": "4774598ddaaa65125c963f33289934f404f89c895af129c9cfae6f6df888542a",
+    "1501_dirichlet_0.1_qflesd_1e3_peers.json": "93418db0344e06febdd76efd49d524aec27369fff7a7315857e27aa7a023a388",
+    "1501_dirichlet_0.1_Hetero-SSFL.json": "a185e405b80533157cb56e1adcdca88e9140f5b6a83bcfa7f509da59c9b7e41b",
+    "1501_dirichlet_0.1_FedMKD.json": "7fe3ae734574ca9c0e0189863b773567b7f68811a26ad1b95f4691ebcdd0b498",
+    "1502_iid_qflesd_1e3_self.json": "388bfd540ec8e7705c21f4ae6e85faee464812f6f0825e06957343de4934637e",
+    "1502_iid_qflesd_1e3_peers.json": "0e32deb65c55a2fe35fba72523c2561c6e43c166db4cefc64cec290262f42b8f",
+    "1502_iid_Hetero-SSFL.json": "308540e6bb7e89bab2c8d4284ff07cd8c120914fe79c058240e28917f4948af4",
+    "1502_iid_FedMKD.json": "e77ce5f11d91df481ba4661fe8963882c1a18086ec14cc0c1769c7f663f5aa10",
+    "1502_dirichlet_0.1_qflesd_1e3_self.json": "ff95cc4168180f512d9b01481aeb7642368b32ee1f21ec469e9ba5c80c8f4960",
+    "1502_dirichlet_0.1_qflesd_1e3_peers.json": "008ae14542f3141573593568920c5081b67f118d8e346cc919e4409902b58704",
+    "1502_dirichlet_0.1_Hetero-SSFL.json": "35724404fd81f3f11857ab8c74b4c4ab0c8cf8f70dc1bc1e5da601996aa4a0c6",
+    "1502_dirichlet_0.1_FedMKD.json": "f60f45c0b5cc3b908fb4b7ae65e3d75902779208ad01a3a3bbc0d09286f8287f"
+  },
+  "report_sha256": "b7e005e93e2e60eabf5204bba4876fe02fde6ab9ad1c13a545dbb8e76c44e103",
+  "reports": {
+    "paired.csv": "d80d775edb30ab7b3521dec97f87cc52efab8307960a09382b9e8316b074f473",
+    "summary.csv": "e7566ae868b1fbb1dd13acd367b1cd29d7c98a6f4edae345b872d20e0dd883f0",
+    "budget_comparison.csv": "fad35866a322816cfd5c32cd0da2de2b12ce08aa8afe4c76467670c4d11eef05",
+    "curves.csv": "b7e005e93e2e60eabf5204bba4876fe02fde6ab9ad1c13a545dbb8e76c44e103",
+    "comparison_curves.png": "1351f38e5b495f7fdd0d11f72c198d8d5b024d09ddda6d195f3773ca62e42651",
+    "plots/1501_dirichlet_0.1.png": "6f110697e30db4528348f4e9816c4cf3788e92f1dca208de9478e363ab7649ff",
+    "plots/1501_iid.png": "6c04c83599922909ab40171721d5dfd574ae9770c306876651dcebd82a729839",
+    "plots/1502_dirichlet_0.1.png": "c4ed45be9ee90175e58e14c440fe5364799977241e1404d81215b5b611fd37c4",
+    "plots/1502_iid.png": "53f5dbea7915c0c8cd4b423fb8cd43eb1162b0c79125f842fce314da299e60a8",
+    "comparison_final.png": "d1d8ce74b68e10144d2e0133eaa480754196a68b763a47eb2923483a21f5c2ae"
+  },
+  "completed_trajectories": 16,
+  "planned_trajectories": 16
+}

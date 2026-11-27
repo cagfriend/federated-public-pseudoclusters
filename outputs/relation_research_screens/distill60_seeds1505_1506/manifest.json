@@ -1,0 +1,127 @@
+{
+  "options": {
+    "data_dir": "C:\\Users\\tjp\\Documents\\Codex\\2026-10-14\\new-chat\\outputs\\federated-public-pseudoclusters\\outputs\\mnist_external_comparison\\data",
+    "output": "D:\\dsh playground\\research_runs\\distill60_seeds1505_1506",
+    "rounds": 60,
+    "seeds": "1505,1506",
+    "partitions": "dirichlet_0.1",
+    "jobs": 2
+  },
+  "source_sha256": "f841726524f3ae67f800ff8874482d1b67268ca772609fe4b384a577c391f3fb",
+  "dependencies": {
+    "experiments\\relation_research\\qflesd_ablation.py": "e1b5ce7d403a779a50fbbc6b9abaaec31b3dab600e396e26c882bac4929a68ca",
+    "experiments\\relation_research\\qflesd_refine.py": "8e505566818e71305f696e9f9eeff68bddd845f477db2872444cc7b6dd5e8f44"
+  },
+  "configs": {
+    "1505": {
+      "preset": "pilot",
+      "seed": 1505,
+      "rounds": 60,
+      "widths": [
+        128,
+        128,
+        128,
+        256,
+        256,
+        256
+      ],
+      "capacities": [
+        250,
+        500,
+        750,
+        250,
+        500,
+        750
+      ],
+      "public_size": 512,
+      "test_size": 2000,
+      "local_batch": 64,
+      "public_batch": 64,
+      "public_steps": 2,
+      "lr": 0.001,
+      "alignment_weight": 1.0,
+      "global_width": 256,
+      "classes": 10,
+      "ae_epochs": 0,
+      "ae_lr": 0.001,
+      "head_lr": 0.1,
+      "private_batch": 128,
+      "relation_batch": 64,
+      "public_weights": [
+        0.125,
+        0.5,
+        0.5,
+        0.125,
+        0.5,
+        0.5
+      ],
+      "eval_every": 10,
+      "device": "cpu",
+      "threads": 1,
+      "partitions": [
+        "iid",
+        "dirichlet_0.1"
+      ],
+      "dataset": "MNIST",
+      "ae_batch_size": 64,
+      "public_encoder_lr": 0.1,
+      "max_bytes": 120000000
+    },
+    "1506": {
+      "preset": "pilot",
+      "seed": 1506,
+      "rounds": 60,
+      "widths": [
+        128,
+        128,
+        128,
+        256,
+        256,
+        256
+      ],
+      "capacities": [
+        250,
+        500,
+        750,
+        250,
+        500,
+        750
+      ],
+      "public_size": 512,
+      "test_size": 2000,
+      "local_batch": 64,
+      "public_batch": 64,
+      "public_steps": 2,
+      "lr": 0.001,
+      "alignment_weight": 1.0,
+      "global_width": 256,
+      "classes": 10,
+      "ae_epochs": 0,
+      "ae_lr": 0.001,
+      "head_lr": 0.1,
+      "private_batch": 128,
+      "relation_batch": 64,
+      "public_weights": [
+        0.125,
+        0.5,
+        0.5,
+        0.125,
+        0.5,
+        0.5
+      ],
+      "eval_every": 10,
+      "device": "cpu",
+      "threads": 1,
+      "partitions": [
+        "iid",
+        "dirichlet_0.1"
+      ],
+      "dataset": "MNIST",
+      "ae_batch_size": 64,
+      "public_encoder_lr": 0.1,
+      "max_bytes": 120000000
+    }
+  },
+  "full_300_wire_upper_bound": 94835510,
+  "note": "Both families frozen before independent seeds. Pure-self has zero bytes. Shuffled destroys both teacher-row and fixed-edge target correspondence."
+}

@@ -1,0 +1,26 @@
+{
+  "manifest_sha256": "ac9d77e51ae6de111ea34ef0161e0b60a81ffb1960a59ba4bc9fa3dddfc643c6",
+  "runs": {
+    "1501_iid_esd_self.json": "43e56992c1afefe74ea48962b920e309748787d1c7b3451c274b780a48cd3ef6",
+    "1501_iid_esd_peers.json": "e23e145abda7eaf872b68eac0a8e534ea8562ddc9e4a329c4acf463cffeacc13",
+    "1501_iid_knn_anchor_self.json": "b31e3fe521325e526590370f8426ed0d8560a73b20965f3847cfe8f5ee17416e",
+    "1501_iid_knn_anchor_peers.json": "946448f72cc25ae3ac8db7be340fc4a246745bc25bd35daf689594b209028f86",
+    "1501_iid_knn_anchor_shuffled.json": "6c342f932cb0524e14707606181588fd8bb193fa1f03d01f602075f155d8b6d5",
+    "1501_dirichlet_0.1_esd_self.json": "88ef3fa31a406395e9c05f89a297083241ba7dddd01cbe92d6e01edea1954da5",
+    "1501_dirichlet_0.1_esd_peers.json": "42d26a534652a9e8a5691763b2acb30867da62a3885c9bc3f78d2d8e29a8c58d",
+    "1501_dirichlet_0.1_knn_anchor_self.json": "c07a54d5171dff668a1eb4e6f277c3eb41ad4dfa6f167cfd6cb39aeb66ea840e",
+    "1501_dirichlet_0.1_knn_anchor_peers.json": "d1921bf726574e8d7f70b6a005ac477c251da83650eb6b797bc91c71b531d610",
+    "1501_dirichlet_0.1_knn_anchor_shuffled.json": "6848f85670ae83986f8ed3871d95874d68994812ad582e037207452ad7b3e604",
+    "1502_iid_esd_self.json": "930352125f9861afee086872934439c2cf1d472bd45ae5f567d88be4c60b83cb",
+    "1502_iid_esd_peers.json": "4731a12eae217d7b5a6e14cf5b9acd6a50af8f0df0d6354b3a31448b7d772919",
+    "1502_iid_knn_anchor_self.json": "0dd31168d7b26621531cbb7279db1bb311b5ee3d8e15ca5446f270b4196d4d9f",
+    "1502_iid_knn_anchor_peers.json": "9e287f6a552cc714c5d677ad784ff7b5ae39d87f20569c699dac17de4f857f24",
+    "1502_iid_knn_anchor_shuffled.json": "ab5536711986489ddab3103414f0e9b2a44854c794e7cb50e30c713ae122e8a1",
+    "1502_dirichlet_0.1_esd_self.json": "2d5598c8db917cad48944da1ed09b23b039e37b35c79ffe3e1424c95779ec3c2",
+    "1502_dirichlet_0.1_esd_peers.json": "362d3c55ba376a07fbc5c39c6015d3a51624009064100d60206d0f576c1532b7",
+    "1502_dirichlet_0.1_knn_anchor_self.json": "a558a0e538edc727b66b9c8257e542a8bbd463b33f1a361ef40fd7de06c9ce2b",
+    "1502_dirichlet_0.1_knn_anchor_peers.json": "bcf1f6228f580149fe8727fb750f45473b745983c5a616022b0b1e49d0ae4fa0",
+    "1502_dirichlet_0.1_knn_anchor_shuffled.json": "d56ca07adb0cfad03d0c6104fae829f0e3c96474bfc2addfe74c5ab750110358"
+  },
+  "report_sha256": "964d1cf80214f0d10719cde96d2f8a3b12145a2ea3b5dc480d68514aa4ae0ada"
+}

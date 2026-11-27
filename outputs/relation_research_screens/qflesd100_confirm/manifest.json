@@ -1,0 +1,12 @@
+{
+  "options": {
+    "data_dir": "C:\\Users\\tjp\\Documents\\Codex\\2026-10-14\\new-chat\\outputs\\federated-public-pseudoclusters\\outputs\\mnist_external_comparison\\data",
+    "output": "D:\\dsh playground\\research_runs\\qflesd100_confirm",
+    "rounds": 100,
+    "jobs": 4,
+    "seeds": "1501,1502",
+    "partitions": "iid,dirichlet_0.1",
+    "arms": "local_only,baseline_peers,qflesd_1e3_self,qflesd_1e3_peers"
+  },
+  "source_sha256": "e1b5ce7d403a779a50fbbc6b9abaaec31b3dab600e396e26c882bac4929a68ca"
+}

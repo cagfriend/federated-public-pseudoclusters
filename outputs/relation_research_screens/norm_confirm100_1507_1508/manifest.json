@@ -1,0 +1,157 @@
+{
+  "options": {
+    "data_dir": "C:\\Users\\tjp\\Documents\\Codex\\2026-10-14\\new-chat\\outputs\\federated-public-pseudoclusters\\outputs\\mnist_external_comparison\\data",
+    "output": "D:\\dsh playground\\research_runs\\norm_confirm100_1507_1508",
+    "rounds": 100,
+    "jobs": 4,
+    "seeds": "1507,1508",
+    "partitions": "iid,dirichlet_0.1",
+    "arms": "esd_self,esd_peers,normexp_peers,normexp_shuffled"
+  },
+  "settings": {
+    "esd_self": [
+      0.0,
+      false
+    ],
+    "esd_peers": [
+      0.0,
+      false
+    ],
+    "normexp_peers": [
+      1.0,
+      true
+    ],
+    "normexp_shuffled": [
+      1.0,
+      true
+    ]
+  },
+  "source_sha256": "a20fd5a4d5ecdd726198a7cb387527b74e11b081557c52e5147a5ab03631365c",
+  "base_sha256": "7ff265176a083a8b8cc1230f50fe9ef27ad789bfa61b7d25dda11b876c454b56",
+  "configs": {
+    "1507": {
+      "preset": "pilot",
+      "seed": 1507,
+      "rounds": 100,
+      "widths": [
+        128,
+        128,
+        128,
+        256,
+        256,
+        256
+      ],
+      "capacities": [
+        250,
+        500,
+        750,
+        250,
+        500,
+        750
+      ],
+      "public_size": 512,
+      "test_size": 2000,
+      "local_batch": 64,
+      "public_batch": 64,
+      "public_steps": 2,
+      "lr": 0.001,
+      "alignment_weight": 1.0,
+      "global_width": 256,
+      "classes": 10,
+      "ae_epochs": 0,
+      "ae_lr": 0.001,
+      "head_lr": 0.1,
+      "private_batch": 128,
+      "relation_batch": 64,
+      "public_weights": [
+        0.125,
+        0.5,
+        0.5,
+        0.125,
+        0.5,
+        0.5
+      ],
+      "eval_every": 10,
+      "device": "cpu",
+      "threads": 1,
+      "partitions": [
+        "iid",
+        "dirichlet_0.1"
+      ],
+      "dataset": "MNIST",
+      "ae_batch_size": 64,
+      "public_encoder_lr": 0.1,
+      "max_bytes": 120000000
+    },
+    "1508": {
+      "preset": "pilot",
+      "seed": 1508,
+      "rounds": 100,
+      "widths": [
+        128,
+        128,
+        128,
+        256,
+        256,
+        256
+      ],
+      "capacities": [
+        250,
+        500,
+        750,
+        250,
+        500,
+        750
+      ],
+      "public_size": 512,
+      "test_size": 2000,
+      "local_batch": 64,
+      "public_batch": 64,
+      "public_steps": 2,
+      "lr": 0.001,
+      "alignment_weight": 1.0,
+      "global_width": 256,
+      "classes": 10,
+      "ae_epochs": 0,
+      "ae_lr": 0.001,
+      "head_lr": 0.1,
+      "private_batch": 128,
+      "relation_batch": 64,
+      "public_weights": [
+        0.125,
+        0.5,
+        0.5,
+        0.125,
+        0.5,
+        0.5
+      ],
+      "eval_every": 10,
+      "device": "cpu",
+      "threads": 1,
+      "partitions": [
+        "iid",
+        "dirichlet_0.1"
+      ],
+      "dataset": "MNIST",
+      "ae_batch_size": 64,
+      "public_encoder_lr": 0.1,
+      "max_bytes": 120000000
+    }
+  },
+  "full_300_upper_bytes": 94835510,
+  "versions": {
+    "torch": "2.7.1+cu118",
+    "numpy": "1.26.4"
+  },
+  "dependencies": {
+    "experiments/mnist_trainable_relations/engine.py": "8ef564f4085ce1891aa9c44ca582749d73e44125259970da32e23edb3020c0dc",
+    "experiments/mnist_dense_teacher/run.py": "931a1a03c9db9d400ae316df8f636dbf79cdaa4367a20d045fa8312218c2795a",
+    "experiments/mnist_soft_teacher/run.py": "b5d47ca3f1e83992b5fd3e6e35efd1ea39e7b5f43ebb12992b1635042906f87a",
+    "experiments/mnist_soft_teacher/wire.py": "f8222dec440abda426127015b97d155fb92e9544125bfd1a5da4730aeba73d47",
+    "experiments/public_scaling/codec.py": "582e351a61ead412ca8eece559d3d164184f8dae0ce384f0c5c0071087c91583",
+    "experiments/public_scaling/protocol.py": "2f21377654a6bb4a8af86161895e9706b39e41fbe802acfd4a0dd6b1342155b2",
+    "experiments/mnist_external_comparison/data.py": "18bce5425e6d95fe1a6bb65dfb998ece1120b8ac5e89e5d69e2e7d41eadf2dba",
+    "experiments/mnist_cold_start/run.py": "42ec0522fa2194944784f2d19c7773c4d876f0db158395ec48253513cbf73a18"
+  },
+  "notes": "No 300-round run. No labelled quality weighting. Original ESD/self preserved; candidate changes dense aggregation only. Main 4bit channel unchanged."
+}

@@ -1,0 +1,40 @@
+{
+  "manifest_sha256": "25ad8e6af2ada4f65f25976a1cdca843dcdc67a5358898cffa7178a073385ded",
+  "runs": {
+    "1501_iid_esd_self.json": "a877ba36ff8c5a98e5415c2b116ae5f81bf600dbf14726df8c42041e2f47d1f3",
+    "1501_iid_qflesd_1e3_peers.json": "8b6864baa50f490574819c2c8c5e07c1b4be18ceccbb7127539663cfe8c73001",
+    "1501_iid_normexp_peers.json": "a5899a9b8ee704862212721bee5ec6b9275248315499103f1f9cf1f552e7173b",
+    "1501_iid_Hetero-SSFL.json": "e306cd0ad9cd97dad419cfc13814c019605bda0243e1e881bb3e3990e7a4a5e7",
+    "1501_iid_FedMKD.json": "978f5287a0bc38857ac6961558d0ba1ec80e0dcb02d025a3370839a4d601b05b",
+    "1501_dirichlet_0.1_esd_self.json": "db21929cbb8b755eaedece4bc5c9ce24c841805ad470da66270b97b3921a4d1d",
+    "1501_dirichlet_0.1_qflesd_1e3_peers.json": "48de100d0421c958ec79d77e8d6af8ca1fb66e47660ee6cb871c58e0cccbf6d7",
+    "1501_dirichlet_0.1_normexp_peers.json": "d1fc92a6f3d623ff03be06862fb742db1c519aadc8533376680983d11e0e911a",
+    "1501_dirichlet_0.1_Hetero-SSFL.json": "7c9f4a01a22a3936853aaad6be2019c89db7aaef5b93b254fe3062e9343c8842",
+    "1501_dirichlet_0.1_FedMKD.json": "2f3d1209a597fc79db9c8f149a787405a97caa8193c96f9305a12307fb139947",
+    "1502_iid_esd_self.json": "c57a2f63972b1dc9de0772307c544a64c9c17b4e868c140351bc74c1c8833bc3",
+    "1502_iid_qflesd_1e3_peers.json": "cece06e1479aa16e552d56d4c339ec5b867c44d4a6142b4409fc9caa5e466b81",
+    "1502_iid_normexp_peers.json": "3b7229996f10426867ad824e3ced7426c4a20c75035dc8d3a6240ba28acb1e45",
+    "1502_iid_Hetero-SSFL.json": "9c83543ae829a36a1d1eaa58cd80017d33ca3096dc9325ccbb9a061ce21810d7",
+    "1502_iid_FedMKD.json": "f75ea2c00472df6686970593f1a38b43d7a97dd8697f608748e7ede571f6237b",
+    "1502_dirichlet_0.1_esd_self.json": "1ff8a3be5b516838ae86910e9983939d5e9a42a865b9466e084f2287a15cb6f5",
+    "1502_dirichlet_0.1_qflesd_1e3_peers.json": "ad2f748e91985c13003994422cd7f325005535166860e31e51de0078df95dd3d",
+    "1502_dirichlet_0.1_normexp_peers.json": "b93b92f5cded127dd4bac4689fae54bc8eae060c379f70f6f01ccec215e6119f",
+    "1502_dirichlet_0.1_Hetero-SSFL.json": "b0ca358614c80c7aee4877abcbd5c3157bd4c3f4f20270b00136af4253436919",
+    "1502_dirichlet_0.1_FedMKD.json": "29234c141e2531248de044d92578dbe46f992c51999725db17dccf6ce368df57"
+  },
+  "report_sha256": "cc5f222793afbc11336c78dfcd961e18eb0838e7e0bb3e99abd05f72d67deae7",
+  "reports": {
+    "paired.csv": "2509125c5ddaaa421ac7fc8fad71d58454abc1bce7175558296ee2f818908d00",
+    "summary.csv": "3c1ffcf2e8a0d804ba3f614ccd39772e55dcbaa53649ee8b97b92527eae67b25",
+    "budget_comparison.csv": "6b927b5134f071fd8df89413f06e16ae71c83af8c89b31e60a6231e968dcb9f7",
+    "curves.csv": "cc5f222793afbc11336c78dfcd961e18eb0838e7e0bb3e99abd05f72d67deae7",
+    "comparison_curves.png": "59cd1043e16c331e570b86c25d5ad99102dba7f6b746456b19f0663e1ec42d02",
+    "plots/1501_dirichlet_0.1.png": "2ba0285ca306916a3d2c0203afc6f88a6a68bf5cfe6b68a36e970c7bd2de0b52",
+    "plots/1501_iid.png": "9db1d278b8e4f2448b3cab2ba9c7112f0746e41ac407708be35d1b3456411951",
+    "plots/1502_dirichlet_0.1.png": "0b07c8045652d986a58253c270c2555562122e69852772f2185e2567c53323f2",
+    "plots/1502_iid.png": "78419d3bce021a9a475f6988778192c1d4465de27339822a892ca936090a8f60",
+    "comparison_final.png": "64e262097f081e4b8238d9e8ec897c7a0514ffb10db543ff5d2d23335bfae383"
+  },
+  "completed_trajectories": 20,
+  "planned_trajectories": 20
+}

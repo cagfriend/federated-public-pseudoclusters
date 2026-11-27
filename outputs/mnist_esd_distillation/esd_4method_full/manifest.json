@@ -1,0 +1,390 @@
+{
+  "family": "esd",
+  "arms": [
+    "qflesd_1e3_self",
+    "qflesd_1e3_peers",
+    "Hetero-SSFL",
+    "FedMKD"
+  ],
+  "seeds": [
+    1501,
+    1502
+  ],
+  "partitions": [
+    "iid",
+    "dirichlet_0.1"
+  ],
+  "data_dir": "C:\\Users\\tjp\\Documents\\Codex\\2026-10-14\\new-chat\\outputs\\federated-public-pseudoclusters\\outputs\\mnist_external_comparison\\data",
+  "configs": {
+    "1501": {
+      "preset": "pilot",
+      "seed": 1501,
+      "rounds": 300,
+      "widths": [
+        128,
+        128,
+        128,
+        256,
+        256,
+        256
+      ],
+      "capacities": [
+        250,
+        500,
+        750,
+        250,
+        500,
+        750
+      ],
+      "public_size": 512,
+      "test_size": 2000,
+      "local_batch": 64,
+      "public_batch": 64,
+      "public_steps": 2,
+      "lr": 0.001,
+      "alignment_weight": 1.0,
+      "global_width": 256,
+      "classes": 10,
+      "ae_epochs": 0,
+      "ae_lr": 0.001,
+      "head_lr": 0.1,
+      "private_batch": 128,
+      "relation_batch": 64,
+      "public_weights": [
+        0.125,
+        0.5,
+        0.5,
+        0.125,
+        0.5,
+        0.5
+      ],
+      "eval_every": 10,
+      "device": "cpu",
+      "threads": 1,
+      "partitions": [
+        "iid",
+        "dirichlet_0.1"
+      ],
+      "dataset": "MNIST",
+      "ae_batch_size": 64,
+      "public_encoder_lr": 0.1,
+      "max_bytes": 120000000
+    },
+    "1502": {
+      "preset": "pilot",
+      "seed": 1502,
+      "rounds": 300,
+      "widths": [
+        128,
+        128,
+        128,
+        256,
+        256,
+        256
+      ],
+      "capacities": [
+        250,
+        500,
+        750,
+        250,
+        500,
+        750
+      ],
+      "public_size": 512,
+      "test_size": 2000,
+      "local_batch": 64,
+      "public_batch": 64,
+      "public_steps": 2,
+      "lr": 0.001,
+      "alignment_weight": 1.0,
+      "global_width": 256,
+      "classes": 10,
+      "ae_epochs": 0,
+      "ae_lr": 0.001,
+      "head_lr": 0.1,
+      "private_batch": 128,
+      "relation_batch": 64,
+      "public_weights": [
+        0.125,
+        0.5,
+        0.5,
+        0.125,
+        0.5,
+        0.5
+      ],
+      "eval_every": 10,
+      "device": "cpu",
+      "threads": 1,
+      "partitions": [
+        "iid",
+        "dirichlet_0.1"
+      ],
+      "dataset": "MNIST",
+      "ae_batch_size": 64,
+      "public_encoder_lr": 0.1,
+      "max_bytes": 120000000
+    }
+  },
+  "source_sha256": "c76768be5845cb4a20df090c1d2c89a83a40c07bb1378265ac8b75dd3c4a6b96",
+  "dependencies": {
+    "experiments/mnist_dense_teacher/run.py": "931a1a03c9db9d400ae316df8f636dbf79cdaa4367a20d045fa8312218c2795a",
+    "experiments/mnist_trainable_relations/engine.py": "8ef564f4085ce1891aa9c44ca582749d73e44125259970da32e23edb3020c0dc",
+    "experiments/mnist_soft_teacher/run.py": "b5d47ca3f1e83992b5fd3e6e35efd1ea39e7b5f43ebb12992b1635042906f87a",
+    "experiments/mnist_soft_teacher/wire.py": "f8222dec440abda426127015b97d155fb92e9544125bfd1a5da4730aeba73d47",
+    "experiments/public_scaling/codec.py": "582e351a61ead412ca8eece559d3d164184f8dae0ce384f0c5c0071087c91583",
+    "experiments/public_scaling/protocol.py": "2f21377654a6bb4a8af86161895e9706b39e41fbe802acfd4a0dd6b1342155b2",
+    "experiments/mnist_cold_start/run.py": "42ec0522fa2194944784f2d19c7773c4d876f0db158395ec48253513cbf73a18",
+    "experiments/mnist_external_comparison/data.py": "18bce5425e6d95fe1a6bb65dfb998ece1120b8ac5e89e5d69e2e7d41eadf2dba",
+    "experiments/relation_research/qflesd_ablation.py": "e1b5ce7d403a779a50fbbc6b9abaaec31b3dab600e396e26c882bac4929a68ca",
+    "experiments/relation_research/qflesd_refine.py": "8e505566818e71305f696e9f9eeff68bddd845f477db2872444cc7b6dd5e8f44",
+    "experiments/relation_research/external_controls.py": "9dbd67bff4f995b0655afa640fb626e84fc1ea63295bb9fecdc9e91e73e91d71",
+    "experiments/external_pilot/common.py": "7ee75c194680001afcf2afde88da5f70a60f9fa0d64ec20277756819c9d6e38e",
+    "experiments/external_pilot/hetero.py": "fe8c2206510a85a504bf47469ac5faa4178fd95ff6559d504654730fac886ca1",
+    "experiments/external_pilot/fedmkd.py": "8576b918c29c69919aba7b0a1128a15423c95e60ee3716dec24b3c59e9d2f4ed",
+    "experiments/external_pilot/evaluate.py": "8a35f38064c75273095a01639fd31e63fb042df1c20fd70afedf63cb970a2bf1",
+    "experiments/mnist_external_comparison/wire.py": "375d9feee985dcacc4187eb7849bf307f3fba6bcc0f76651beb96eb6404d003a",
+    "experiments/relation_research/comparison_plots.py": "a77ce13eff200ab0a1562e46dab672cfd39198851701ecc4ed69f1050e3b332d"
+  },
+  "versions": {
+    "torch": "2.7.1+cu118",
+    "numpy": "1.26.4"
+  },
+  "wire_upper_bounds": {
+    "1501": 94835510,
+    "1502": 94835510
+  },
+  "external_configs": {
+    "Hetero-SSFL": {
+      "1501": {
+        "preset": "pilot",
+        "seed": 1501,
+        "rounds": 300,
+        "widths": [
+          128,
+          128,
+          128,
+          256,
+          256,
+          256
+        ],
+        "capacities": [
+          250,
+          500,
+          750,
+          250,
+          500,
+          750
+        ],
+        "public_size": 512,
+        "test_size": 2000,
+        "local_batch": 64,
+        "public_batch": 64,
+        "public_steps": 2,
+        "lr": 0.001,
+        "alignment_weight": 1.0,
+        "global_width": 256,
+        "classes": 10,
+        "ae_epochs": 0,
+        "ae_lr": 0.001,
+        "head_lr": 0.1,
+        "private_batch": 128,
+        "relation_batch": 64,
+        "public_weights": [
+          0.125,
+          0.5,
+          0.5,
+          0.125,
+          0.5,
+          0.5
+        ],
+        "eval_every": 10,
+        "device": "cpu",
+        "threads": 1,
+        "partitions": [
+          "iid",
+          "dirichlet_0.1"
+        ],
+        "dataset": "MNIST",
+        "ae_batch_size": 64,
+        "public_encoder_lr": 0.1,
+        "max_bytes": 120000000
+      },
+      "1502": {
+        "preset": "pilot",
+        "seed": 1502,
+        "rounds": 300,
+        "widths": [
+          128,
+          128,
+          128,
+          256,
+          256,
+          256
+        ],
+        "capacities": [
+          250,
+          500,
+          750,
+          250,
+          500,
+          750
+        ],
+        "public_size": 512,
+        "test_size": 2000,
+        "local_batch": 64,
+        "public_batch": 64,
+        "public_steps": 2,
+        "lr": 0.001,
+        "alignment_weight": 1.0,
+        "global_width": 256,
+        "classes": 10,
+        "ae_epochs": 0,
+        "ae_lr": 0.001,
+        "head_lr": 0.1,
+        "private_batch": 128,
+        "relation_batch": 64,
+        "public_weights": [
+          0.125,
+          0.5,
+          0.5,
+          0.125,
+          0.5,
+          0.5
+        ],
+        "eval_every": 10,
+        "device": "cpu",
+        "threads": 1,
+        "partitions": [
+          "iid",
+          "dirichlet_0.1"
+        ],
+        "dataset": "MNIST",
+        "ae_batch_size": 64,
+        "public_encoder_lr": 0.1,
+        "max_bytes": 120000000
+      }
+    },
+    "FedMKD": {
+      "1501": {
+        "preset": "pilot",
+        "seed": 1501,
+        "rounds": 300,
+        "widths": [
+          128,
+          128,
+          128,
+          256,
+          256,
+          256
+        ],
+        "capacities": [
+          250,
+          500,
+          750,
+          250,
+          500,
+          750
+        ],
+        "public_size": 512,
+        "test_size": 2000,
+        "local_batch": 64,
+        "public_batch": 64,
+        "public_steps": 2,
+        "lr": 0.001,
+        "alignment_weight": 1.0,
+        "global_width": 256,
+        "classes": 10,
+        "ae_epochs": 0,
+        "ae_lr": 0.001,
+        "head_lr": 0.1,
+        "private_batch": 128,
+        "relation_batch": 64,
+        "public_weights": [
+          0.125,
+          0.5,
+          0.5,
+          0.125,
+          0.5,
+          0.5
+        ],
+        "eval_every": 10,
+        "device": "cpu",
+        "threads": 1,
+        "partitions": [
+          "iid",
+          "dirichlet_0.1"
+        ],
+        "dataset": "MNIST",
+        "ae_batch_size": 64,
+        "public_encoder_lr": 0.1,
+        "max_bytes": 120000000,
+        "gamma": 0.9,
+        "temperature": 0.2,
+        "ema_decay": 0.99,
+        "alignment_steps": 1
+      },
+      "1502": {
+        "preset": "pilot",
+        "seed": 1502,
+        "rounds": 300,
+        "widths": [
+          128,
+          128,
+          128,
+          256,
+          256,
+          256
+        ],
+        "capacities": [
+          250,
+          500,
+          750,
+          250,
+          500,
+          750
+        ],
+        "public_size": 512,
+        "test_size": 2000,
+        "local_batch": 64,
+        "public_batch": 64,
+        "public_steps": 2,
+        "lr": 0.001,
+        "alignment_weight": 1.0,
+        "global_width": 256,
+        "classes": 10,
+        "ae_epochs": 0,
+        "ae_lr": 0.001,
+        "head_lr": 0.1,
+        "private_batch": 128,
+        "relation_batch": 64,
+        "public_weights": [
+          0.125,
+          0.5,
+          0.5,
+          0.125,
+          0.5,
+          0.5
+        ],
+        "eval_every": 10,
+        "device": "cpu",
+        "threads": 1,
+        "partitions": [
+          "iid",
+          "dirichlet_0.1"
+        ],
+        "dataset": "MNIST",
+        "ae_batch_size": 64,
+        "public_encoder_lr": 0.1,
+        "max_bytes": 120000000,
+        "gamma": 0.9,
+        "temperature": 0.2,
+        "ema_decay": 0.99,
+        "alignment_steps": 1
+      }
+    }
+  },
+  "evaluation": "All methods: private-fit KMeans with random_state=seed+101*client; external native head absent",
+  "transport": "ESD own codec; external existing MNIST CompactWire lossless tensor codec",
+  "budget_applies_to": "ESD and its internal controls only; external baselines measured, not budget-clipped",
+  "note": "Bound and actual bytes are per six-client trajectory, not summed over all comparison arms or seeds. Self/local are zero-byte. No TCP/TLS/retransmission/public preprovisioning included."
+}

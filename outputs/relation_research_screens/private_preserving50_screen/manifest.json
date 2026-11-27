@@ -1,0 +1,125 @@
+{
+  "options": {
+    "data_dir": "C:\\Users\\tjp\\Documents\\Codex\\2026-10-14\\new-chat\\outputs\\federated-public-pseudoclusters\\outputs\\mnist_external_comparison\\data",
+    "output": "D:\\dsh playground\\research_runs\\private_preserving50_screen",
+    "rounds": 50,
+    "jobs": 4,
+    "seeds": "1501,1502",
+    "partitions": "iid,dirichlet_0.1",
+    "arms": "qflesd_public_self,qflesd_public_peers,qflesd_project_self,qflesd_project_peers,qflesd_public_project_self,qflesd_public_project_peers"
+  },
+  "source_sha256": "74b75eeac39d2ff802cfba870abcf763d4bce42c10ed75e51d9e9e1dfee391a8",
+  "old_trainer_sha256": "e1b5ce7d403a779a50fbbc6b9abaaec31b3dab600e396e26c882bac4929a68ca",
+  "configs": {
+    "1501": {
+      "preset": "pilot",
+      "seed": 1501,
+      "rounds": 50,
+      "widths": [
+        128,
+        128,
+        128,
+        256,
+        256,
+        256
+      ],
+      "capacities": [
+        250,
+        500,
+        750,
+        250,
+        500,
+        750
+      ],
+      "public_size": 512,
+      "test_size": 2000,
+      "local_batch": 64,
+      "public_batch": 64,
+      "public_steps": 2,
+      "lr": 0.001,
+      "alignment_weight": 1.0,
+      "global_width": 256,
+      "classes": 10,
+      "ae_epochs": 0,
+      "ae_lr": 0.001,
+      "head_lr": 0.1,
+      "private_batch": 128,
+      "relation_batch": 64,
+      "public_weights": [
+        0.125,
+        0.5,
+        0.5,
+        0.125,
+        0.5,
+        0.5
+      ],
+      "eval_every": 10,
+      "device": "cpu",
+      "threads": 1,
+      "partitions": [
+        "iid",
+        "dirichlet_0.1"
+      ],
+      "dataset": "MNIST",
+      "ae_batch_size": 64,
+      "public_encoder_lr": 0.1,
+      "max_bytes": 120000000
+    },
+    "1502": {
+      "preset": "pilot",
+      "seed": 1502,
+      "rounds": 50,
+      "widths": [
+        128,
+        128,
+        128,
+        256,
+        256,
+        256
+      ],
+      "capacities": [
+        250,
+        500,
+        750,
+        250,
+        500,
+        750
+      ],
+      "public_size": 512,
+      "test_size": 2000,
+      "local_batch": 64,
+      "public_batch": 64,
+      "public_steps": 2,
+      "lr": 0.001,
+      "alignment_weight": 1.0,
+      "global_width": 256,
+      "classes": 10,
+      "ae_epochs": 0,
+      "ae_lr": 0.001,
+      "head_lr": 0.1,
+      "private_batch": 128,
+      "relation_batch": 64,
+      "public_weights": [
+        0.125,
+        0.5,
+        0.5,
+        0.125,
+        0.5,
+        0.5
+      ],
+      "eval_every": 10,
+      "device": "cpu",
+      "threads": 1,
+      "partitions": [
+        "iid",
+        "dirichlet_0.1"
+      ],
+      "dataset": "MNIST",
+      "ae_batch_size": 64,
+      "public_encoder_lr": 0.1,
+      "max_bytes": 120000000
+    }
+  },
+  "full_300_wire_upper_bound": 94835510,
+  "note": "No full run. Public teacher uses existing unlabelled public images. Projection constrains actual Adam step against a fresh mini-batch private reconstruction gradient; not classical PCGrad or a finite/full-private descent guarantee."
+}
