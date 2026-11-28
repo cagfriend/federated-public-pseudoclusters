@@ -18,12 +18,12 @@
 
 共享调度为 256 个查询各指定 112 个轮换候选。各端上传量化的余弦分数矩阵及 512×10 软归属矩阵。聚合者由归属向量内积恢复软共簇分数。对学生 $`i`$，分别对余弦和共簇通道的其他五端求平均指数证据，然后按查询归一化：
 
-```math
+$$
 \begin{aligned}
 P_{i}^{\mathrm{ESD}}(v\mid q) &= \tfrac12\mathrm{Norm}_{v}\left[\sum_{j\ne i}\exp((s^{\cos}_{j,qv}-1)/0.1)\right] \\
 &\quad + \tfrac12\mathrm{Norm}_{v}\left[\sum_{j\ne i}\exp((s^{\mathrm{co}}_{j,qv}-1)/0.1)\right].
 \end{aligned}
-```
+$$
 
 教师矩阵逐行按最大值量化为 8 bit。解码后按行重新归一化。Lossless 的 DEFLATE 只作用于量化后的包字节。
 
@@ -38,10 +38,10 @@ P_{i}^{\mathrm{ESD}}(v\mid q) &= \tfrac12\mathrm{Norm}_{v}\left[\sum_{j\ne i}\ex
 
 将关系查询拆成四批，每批做一次 Adam（学习率 $`10^{-3}`$）。在线编码器编码查询，EMA 键编码器编码候选与额外正负例，EMA 动量为 0.99。继续使用原版固定边的软对比损失和 KL 蒸馏，加入：
 
-```math
+$$
 \mathcal L_{\mathrm{rank}}=0.25\,\mathrm{mean}_{q}
 \left[0.10+z_q^\top z_n^{\mathrm{key}}-z_q^\top z_p^{\mathrm{key}}\right]_+ .
-```
+$$
 
 `pairgraph_local` 使用同一排序损失，只从本端近邻图选正负例，同时保留原有跨端双通道及固定边通信。`lossless` 只执行双通道、固定边和无损报文基线。
 
@@ -59,9 +59,7 @@ P_{i}^{\mathrm{ESD}}(v\mid q) &= \tfrac12\mathrm{Norm}_{v}\left[\sum_{j\ne i}\ex
 
 五个远端的上述报文合计每轮最多 358,800 B。固定边协议每轮合计最多 3,520 B，初始建链报文合计 11,510 B。因此 300 轮上界为：
 
-```math
-11{,}510+300\,(358{,}800+3{,}520)=108{,}707{,}510\ \mathrm B < 120{,}000{,}000\ \mathrm B.
-```
+$$11{,}510+300\,(358{,}800+3{,}520)=108{,}707{,}510\ \mathrm B < 120{,}000{,}000\ \mathrm B.$$
 
 种子 1501、1502 各自实测 79,139,015 B 和 81,821,629 B，包含约 9.66 MB 的新增编号报文。
 

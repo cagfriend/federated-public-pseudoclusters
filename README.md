@@ -14,83 +14,29 @@
 场景：6个CPU客户端，编码器宽度[128,128,128,256,256,256]，私有容量[250,500,750,250,500,750]；公共512张MNIST、测试2000张、10簇；种子1501/1502，分别IID和容量约束Dirichlet $`\alpha=0.1`$。灰度图展平为784维并除以255。无AE预训练，标签不参与损失/教师/排序，只用于实验划分及事后评估。
 
 1. **选聚合者**：$`a_t=\lfloor(t-1)/10\rfloor\bmod6`$。第1–10轮端0，第11–20轮端1，依此循环；每端在300轮中聚合50轮，共29次切主。通知、ACK与状态处理计入字节。
-2. **私有训练**：线性+ReLU得到 $`h`$，单位化得到 $`z`$；线性解码器加sigmoid重建。每轮batch=64遍历一个私有epoch，重建MSE使用Adam（编码器+解码器，lr = # 临时聚合节点下的异构联邦关系蒸馏（MNIST）
-
-研究目标：在**数据/容量异构、同族不同宽度模型**和共享无标签公共库下，以可接受的精度折中减少**应用层总字节与单节点通信负担**。当前发布两个方法档位，均采用每10轮轮询临时聚合节点：
-
-- **Anchored：跨端近邻重排档**。保留ESD双教师，并由其他客户端在本端三个候选内重排正例；IID精度较高，困难种子的弱端保护较好。
-- **PairGraph-Local：本端排序档**。保留同样的跨端ESD双教师，只本地产生额外排序正负例；省掉额外近邻编号通信，通信更低。
-
-两者不是“所有场景全面最优”的同一个答案。本端排序不是纯本地训练。本轮主baseline为**同调度轮换Hetero-SSFL、固定Hetero-SSFL和固定FedMKD**，不使用Self作为主baseline。
-
-[详细实现与公式](docs/METHOD.md) · [五方法300轮原始归档](outputs/mnist_rotating_comparison/results_full/) · [近期优化与反证](docs/RECENT_OPTIMIZATION.md) · [历史研究](docs/RESEARCH_HISTORY.md)
-
-## 一、共用实验与每轮实现
-
-场景：6个CPU客户端，编码器宽度[128,128,128,256,256,256]，私有容量[250,500,750,250,500,750]；公共512张MNIST、测试2000张、10簇；种子1501/1502，分别IID和容量约束Dirichlet $`\alpha=0.1`$。灰度图展平为784维并除以255。无AE预训练，标签不参与损失/教师/排序，只用于实验划分及事后评估。
-
-1. **选聚合者**：$`a_t=\lfloor(t-1)/10\rfloor\bmod6`$。第1–10轮端0，第11–20轮端1，依此循环；每端在300轮中聚合50轮，共29次切主。通知、ACK与状态处理计入字节。
-2. **私有训练**：线性+ReLU得到 $`h`$，单位化得到 $`z`$；线性解码器加sigmoid重建。每轮batch=64遍历一个私有epoch，重建MSE使用Adam（编码器+解码器，10^{-3}`$）；原生线性头使用SGD（lr=0.1）学习固定初始KMeans伪标签，其输入detach，不向编码器回传头CE。
+2. **私有训练**：线性+ReLU得到 $`h`$，单位化得到 $`z`$；线性解码器加sigmoid重建。每轮batch=64遍历一个私有epoch，重建MSE使用Adam（编码器+解码器，lr = $`10^{-3}`$）；原生线性头使用SGD（lr=0.1）学习固定初始KMeans伪标签，其输入detach，不向编码器回传头CE。
 3. **固定边交换**：每5轮刷新私有特征KMeans中心和温度，计算公共软归属 $`q_{c,u}`$。固定256匹配边上传 $`\mathrm{round}(15q_{c,u}^{\top}q_{c,v})`$，六端整数求和除以90得到软对比目标 $`\bar r_{uv}`$。含学生自身，使用全量/差分、确认和提交报文；换主重新建链并重建全量基准。
 4. **稠密双教师**：每轮256个公共查询，各112个轮换候选，共28672关系；上传uint8余弦256×112和软归属512×10。对学生 $`c`$ 排除自身，先指数再平均，按查询行归一化，最后两通道等权混合：
 
-   ```math
-   \begin{aligned}
-   P_c(v\mid u) &= \frac12\mathrm{Norm}_v\left[\sum_{j\ne c}e^{(s^{cos}_{j,uv}-1)/0.1}\right] \\
-   &\quad + \frac12\mathrm{Norm}_v\left[\sum_{j\ne c}e^{(s^{co}_{j,uv}-1)/0.1}\right].
-   \end{aligned}
-   ```
+$$
+\begin{aligned}
+P_c(v\mid u) &= \frac12\mathrm{Norm}_v\left[\sum_{j\ne c}e^{(s^{cos}_{j,uv}-1)/0.1}\right] \\
+&\quad + \frac12\mathrm{Norm}_v\left[\sum_{j\ne c}e^{(s^{co}_{j,uv}-1)/0.1}\right].
+\end{aligned}
+$$
 
-   其中 $`s^{co}_{j,uv}=\widehat q_{j,u}^{\top}\widehat q_{j,v}`$，$`\widehat q`$ 是uint8解码后行归一化的软归属。教师逐行除以最大值再量化uint8下发，学生解码并行归一化。量化有损；DEFLATE只无损压缩量化后字节。
-
-5. **构图及排序**：融合原图和四个一像素零填充平移图：$`\bar z=\mathrm{Normalize}(0.5z+0.125\sum_a z(T_a x))`$。每图取Top-8邻居。第 $`r`$ 个邻居贡献前向票 $`2(9-r)`$、反向票 $`9-r`$；自边禁选，平票使用稳定顺序。两种方案的正负例选择见下一节。
-6. **公开训练**：256查询拆为四批64；固定256边中采样128边，两批64在四步中重复使用。每步先以0.99更新EMA键编码器，再进行一次Adam（编码器，lr = # 临时聚合节点下的异构联邦关系蒸馏（MNIST）
-
-研究目标：在**数据/容量异构、同族不同宽度模型**和共享无标签公共库下，以可接受的精度折中减少**应用层总字节与单节点通信负担**。当前发布两个方法档位，均采用每10轮轮询临时聚合节点：
-
-- **Anchored：跨端近邻重排档**。保留ESD双教师，并由其他客户端在本端三个候选内重排正例；IID精度较高，困难种子的弱端保护较好。
-- **PairGraph-Local：本端排序档**。保留同样的跨端ESD双教师，只本地产生额外排序正负例；省掉额外近邻编号通信，通信更低。
-
-两者不是“所有场景全面最优”的同一个答案。本端排序不是纯本地训练。本轮主baseline为**同调度轮换Hetero-SSFL、固定Hetero-SSFL和固定FedMKD**，不使用Self作为主baseline。
-
-[详细实现与公式](docs/METHOD.md) · [五方法300轮原始归档](outputs/mnist_rotating_comparison/results_full/) · [近期优化与反证](docs/RECENT_OPTIMIZATION.md) · [历史研究](docs/RESEARCH_HISTORY.md)
-
-## 一、共用实验与每轮实现
-
-场景：6个CPU客户端，编码器宽度[128,128,128,256,256,256]，私有容量[250,500,750,250,500,750]；公共512张MNIST、测试2000张、10簇；种子1501/1502，分别IID和容量约束Dirichlet $`\alpha=0.1`$。灰度图展平为784维并除以255。无AE预训练，标签不参与损失/教师/排序，只用于实验划分及事后评估。
-
-1. **选聚合者**：$`a_t=\lfloor(t-1)/10\rfloor\bmod6`$。第1–10轮端0，第11–20轮端1，依此循环；每端在300轮中聚合50轮，共29次切主。通知、ACK与状态处理计入字节。
-2. **私有训练**：线性+ReLU得到 $`h`$，单位化得到 $`z`$；线性解码器加sigmoid重建。每轮batch=64遍历一个私有epoch，重建MSE使用Adam（编码器+解码器，lr= $`10^{-3}`$）；原生线性头使用SGD（lr=0.1）学习固定初始KMeans伪标签，其输入detach，不向编码器回传头CE。
-3. **固定边交换**：每5轮刷新私有特征KMeans中心和温度，计算公共软归属 $`q_{c,u}`$。固定256匹配边上传 $`\mathrm{round}(15q_{c,u}^{\top}q_{c,v})`$，六端整数求和除以90得到软对比目标 $`\bar r_{uv}`$。含学生自身，使用全量/差分、确认和提交报文；换主重新建链并重建全量基准。
-4. **稠密双教师**：每轮256个公共查询，各112个轮换候选，共28672关系；上传uint8余弦256×112和软归属512×10。对学生 $`c`$ 排除自身，先指数再平均，按查询行归一化，最后两通道等权混合：
-
-   ```math
-   \begin{aligned}
-   P_c(v\mid u) &= \frac12\mathrm{Norm}_v\left[\sum_{j\ne c}e^{(s^{cos}_{j,uv}-1)/0.1}\right] \\
-   &\quad + \frac12\mathrm{Norm}_v\left[\sum_{j\ne c}e^{(s^{co}_{j,uv}-1)/0.1}\right].
-   \end{aligned}
-   ```
-
-   其中 $`s^{co}_{j,uv}=\widehat q_{j,u}^{\top}\widehat q_{j,v}`$，$`\widehat q`$ 是uint8解码后行归一化的软归属。教师逐行除以最大值再量化uint8下发，学生解码并行归一化。量化有损；DEFLATE只无损压缩量化后字节。
+其中 $`s^{co}_{j,uv}=\widehat q_{j,u}^{\top}\widehat q_{j,v}`$，$`\widehat q`$ 是uint8解码后行归一化的软归属。教师逐行除以最大值再量化uint8下发，学生解码并行归一化。量化有损；DEFLATE只无损压缩量化后字节。
 
 5. **构图及排序**：融合原图和四个一像素零填充平移图：$`\bar z=\mathrm{Normalize}(0.5z+0.125\sum_a z(T_a x))`$。每图取Top-8邻居。第 $`r`$ 个邻居贡献前向票 $`2(9-r)`$、反向票 $`9-r`$；自边禁选，平票使用稳定顺序。两种方案的正负例选择见下一节。
-6. **公开训练**：256查询拆为四批64；固定256边中采样128边，两批64在四步中重复使用。每步先以0.99更新EMA键编码器，再进行一次Adam（编码器，10^{-3}`$）。候选和排序正负例采用无梯度键特征 $`\widetilde z`$，损失：
+6. **公开训练**：256查询拆为四批64；固定256边中采样128边，两批64在四步中重复使用。每步先以0.99更新EMA键编码器，再进行一次Adam（编码器，lr = $`10^{-3}`$）。候选和排序正负例采用无梯度键特征 $`\widetilde z`$，损失：
 
-   ```math
-   L^{pub}=L^{edge}+L^{KD}+L^{rank},
-   ```
+$$L^{pub}=L^{edge}+L^{KD}+L^{rank},$$
 
-   ```math
-   L^{edge}=\mathrm{mean}_{(u,v)\in B_E}\{\bar r_{uv}(1-z_u^\top z_v)+(1-\bar r_{uv})[z_u^\top z_v-0.5]_+^2\},
-   ```
+$$L^{edge}=\mathrm{mean}_{(u,v)\in B_E}\{\bar r_{uv}(1-z_u^\top z_v)+(1-\bar r_{uv})[z_u^\top z_v-0.5]_+^2\},$$
 
-   ```math
-   L^{KD}=\mathrm{mean}_{u\in B_Q}\,\mathrm{KL}(\widehat P_c(\cdot\mid u)\|\mathrm{softmax}_v(z_u^\top\widetilde z_v/0.1)),
-   ```
+$$L^{KD}=\mathrm{mean}_{u\in B_Q}\,\mathrm{KL}(\widehat P_c(\cdot\mid u)\|\mathrm{softmax}_v(z_u^\top\widetilde z_v/0.1)),$$
 
-   ```math
-   L^{rank}=0.25\mathrm{mean}_{u\in B_Q}[0.10+z_u^\top\widetilde z_{n_c(u)}-z_u^\top\widetilde z_{p_c(u)}]_+.
-   ```
+$$L^{rank}=0.25\mathrm{mean}_{u\in B_Q}[0.10+z_u^\top\widetilde z_{n_c(u)}-z_u^\top\widetilde z_{p_c(u)}]_+.$$
 
 完整温度、量化、梯度路径和EMA时序见[方法文档](docs/METHOD.md)。本方法不传模型权重、不对齐端内簇编号，也不训练服务端全局神经网络；它不是相关论文的完整复现。
 
@@ -163,15 +109,11 @@ Hetero轮换保留原SimSiam/CKA目标和一轮滞后教师，迁移完整512×5
 
 单节点指标定义：
 
-```math
-P_{cum}=\max_c\sum_t(Tx_{c,t}+Rx_{c,t}),\qquad P_{round}=\max_{c,t}(Tx_{c,t}+Rx_{c,t}).
-```
+$$P_{cum}=\max_c\sum_t(Tx_{c,t}+Rx_{c,t}),\qquad P_{round}=\max_{c,t}(Tx_{c,t}+Rx_{c,t}).$$
 
 网络字节每包计一次；全部节点收发合计为网络总字节两倍。原4-bit差分状态没有免费迁移，换主重新建链和全量回退全部计费。新方法的统一保守300轮上界（每轮都按切换、给本端排序也预留图开销）为
 
-```math
-11510+300(362320+11510+1024)=112467710\mathrm B<120000000\mathrm B.
-```
+$$11510+300(362320+11510+1024)=112467710\mathrm B<120000000\mathrm B.$$
 
 实际最大Anchored81.98MB、本端排序73.29MB。强Non-IID轮换Anchored相对旧固定归档总字节仅增加0.28%，匹配精度相同；这是真实观测，不是预设所有数据/调度都零损失。
 
