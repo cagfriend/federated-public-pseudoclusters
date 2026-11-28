@@ -28,10 +28,18 @@
 ## 预算和自检
 新方法保守上界按每轮都重新建链及1024B控制计费：11510+300*(362320+11510+1024)=112467710B<120000000B。本端排序也预留了Anchored图报文空间，因此统一上界偏宽，不是实际流量。
 
-已完成六轮覆盖全部六聚合节点：4-bit整数聚合值正确；Anchored/本端排序与固定原实现逐点评估、初始化和边调度一致；轮换/固定Hetero逐点指标和训练统计一致；迁移核逐字节检查通过。结果仅限短程确定性CPU模拟，不代表300轮或故障情况下已验证。
+单测默认使用合成 smoke 语料，无需下载 MNIST；设置环境变量 `MNIST_DATA_ROOT` 可对真实数据跑同一组检查。已完成六轮覆盖全部六聚合节点：4-bit整数聚合值正确；Anchored/本端排序与固定原实现逐点评估、初始化和边调度一致；轮换/固定Hetero逐点指标和训练统计一致；迁移核逐字节检查通过。结果仅限短程确定性CPU模拟，不代表300轮或故障情况下已验证。
 
 ## 用户运行
 入口：python -B -m experiments.relation_research.rotating_comparison
+
+一键脚本 `Start-Rotating300.ps1` 不再写死本机路径，需显式给数据目录与解释器：
+
+~~~powershell
+./Start-Rotating300.ps1 -DataDir <MNIST_DATA_ROOT> -Python <python.exe> [-Output <dir>] [-Resume]
+~~~
+
+未给 `-DataDir` 时会读取环境变量 `MNIST_DATA_ROOT`；两者都没有或缺少 `MNIST/raw` 时脚本直接报错退出，不静默使用他人路径。
 参数：--allow-full --rounds 300 --jobs 4 --rotation-period 10 --seeds 1501,1502 --partitions iid,dirichlet_0.1 --data-dir MNIST_DATA_ROOT --output EMPTY_OUTPUT
 默认最多100轮，300需--allow-full。首次输出须为空。中断后相同命令加--resume，只跳过完成且通过代码/配置/数据/SHA校验的整条轨迹，未完成轨迹从头重跑。
 

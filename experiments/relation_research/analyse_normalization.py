@@ -19,8 +19,8 @@ def load_directory(path):
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('study',type=Path)
-    p.add_argument('--reference',type=Path,default=Path('D:/dsh playground/runs/esd_controls_full_20261126_050737'))
-    p.add_argument('--old-candidate',type=Path,default=Path('D:/dsh playground/research_runs/poe100_screen'))
+    p.add_argument('--reference',type=Path,required=True,help='Archived esd_controls run directory')
+    p.add_argument('--old-candidate',type=Path,required=True,help='Archived poe100_screen run directory')
     a=p.parse_args();rows,receipt=load_directory(a.study)
     reference,reference_receipt=load_directory(a.reference)
     candidate,candidate_receipt=load_directory(a.old_candidate)

@@ -30,7 +30,7 @@ FedMKD全局模型也正确使用784维灰度输入；两基线使用原有MNIST
 ~~~powershell
 Set-Location 'D:\dsh playground\federated-public-pseudoclusters'
 $python = 'D:\anaconda\python.exe'
-$data = 'C:\Users\tjp\Documents\Codex\2026-10-14\new-chat\outputs\federated-public-pseudoclusters\outputs\mnist_external_comparison\data'
+$data = $env:MNIST_DATA_ROOT  # 指向包含 MNIST/raw 的父目录
 $out = "D:\dsh playground\runs\esd_controls_full_$(Get-Date -Format 'yyyyMMdd_HHmmss')"
 $env:PYTHONPATH = (Get-Location).Path
 $env:LOKY_MAX_CPU_COUNT = '16'
@@ -44,5 +44,5 @@ if ($LASTEXITCODE -ne 0) { throw "训练退出码：$LASTEXITCODE" }
 
 若之前ESD完整实验已启动/完成，保留它，不覆盖。可以另选新输出目录，在上述命令加--external-only，只补两个基线（8条轨迹）；完成后合并两组结果做比较。外部only输出本身没有ESD配对，paired表需有ESD结果后再合并。
 --resume只在同一新输出目录、同样源码/配置/环境下跳过已完成轨迹，不恢复中间轮。加入基线后请勿拿旧ESD目录直接resume，新manifest严格记录新增对照。
---no-plots可只保留CSV；已有D:/anaconda环境含matplotlib3.9.2。
+--no-plots 可只保留 CSV；绘图需环境内含 matplotlib（仓库不绑定具体安装路径）。
 新增代码仍在opt/tier0-cross-client分支，未commit/push。

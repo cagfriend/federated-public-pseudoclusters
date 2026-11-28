@@ -222,6 +222,7 @@ def train_arm(arm, seed, partition, cfg, models, inputs, assessment, edges,
         if rnd % 25 == 0 or rnd == cfg['rounds']:
             print(f"{seed} {partition} {arm} {rnd}/{cfg['rounds']}", flush=True)
     return dict(case=dict(seed=seed, partition=partition, arm=arm), initial=initial,
+                final_encoder=model_digest([c.model.encoder for c in clients]),
                 rows=rows, evaluations=evaluations, traffic=traffic())
 
 

@@ -23,5 +23,5 @@ dense参数：--teacher-smooth（1停用平滑）、--teacher-weights uniform|ca
 
 ## 推荐启动（由用户执行）
 
-PowerShell：先进入仓库根目录，使用D:/anaconda/python.exe；data-dir指向data父目录而不是MNIST/raw。
+PowerShell：先进入仓库根目录，使用本机 Python 解释器（仓库不绑定具体安装路径）；`--data-dir` 指向包含 `MNIST/raw` 的父目录，而不是 `MNIST/raw` 本身。
 

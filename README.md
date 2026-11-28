@@ -7,7 +7,7 @@
 
 两者不是“所有场景全面最优”的同一个答案。本端排序不是纯本地训练。本轮主baseline为**同调度轮换Hetero-SSFL、固定Hetero-SSFL和固定FedMKD**，不使用Self作为主baseline。
 
-[详细实现与公式](docs/METHOD.md) · [五方法300轮原始归档](outputs/mnist_rotating_comparison/results_full/) · [近期优化与反证](docs/RECENT_OPTIMIZATION.md) · [历史研究](docs/RESEARCH_HISTORY.md)
+[详细实现与公式](docs/METHOD.md) · [五方法300轮原始归档](outputs/mnist_rotating_comparison/results_full/) · [基线机制与比较口径](docs/BASELINE_ANALYSIS.md) · [近期优化与反证](docs/RECENT_OPTIMIZATION.md) · [历史研究](docs/RESEARCH_HISTORY.md)
 
 ## 一、共用实验与每轮实现
 
@@ -82,6 +82,23 @@ $$L^{rank}=0.25\mathrm{mean}_{u\in B_Q}[0.10+z_u^\top\widetilde z_{n_c(u)}-z_u^\
 | FedMKD固定 |48.71%|43.85%|2138.78|2138.78|
 
 对轮换Hetero：Anchored平均ACC **+9.46pp**、总字节 **−56.08%**；本端排序 **+6.33pp、−61.66%**。两种方法平均最差端也更高。
+
+### 两种比较口径必须区分
+
+上面的表是**同 300 轮**口径。若改按**同字节预算**比较，强 Non-IID 的结论会反转：
+
+| 划分 | 方法与轮次 | 网络总字节 | 平均 ACC | 平均最差端 |
+|---|---|---:|---:|---:|
+| Non-IID | `Hetero-SSFL_rotating`（120 轮） | 70.94 MB | **37.30%** | 29.45% |
+| Non-IID | `Hetero-SSFL_rotating`（130 轮） | 76.91 MB | 37.17% | **30.95%** |
+| Non-IID | `anchored_rotating`（300 轮） | 80.71 MB | 34.24% | 29.58% |
+| Non-IID | `pairgraph_local_rotating`（300 轮） | 71.44 MB | 34.43% | 29.85% |
+| IID | `Hetero-SSFL_rotating`（130 轮） | 76.91 MB | 42.40% | 36.90% |
+| IID | `anchored_rotating`（300 轮） | 78.37 MB | **54.58%** | **53.53%** |
+
+即：**强 Non-IID 下按同字节比较，`Hetero-SSFL` 的平均 ACC 更高**；本方法在该场景的优势是平均最差端、累计峰值、单轮峰值，以及 IID 下的精度。本文的“省字节”表述只对**同轮数**成立，不把两种口径混用。
+
+该差异的机制诊断（编码器有效秩、预测头塌缩、CKA 饱和）见 [基线分析](docs/BASELINE_ANALYSIS.md)，属单种子事后说明。
 
 ### 逐案例关键取舍（ACC / 最差端）
 

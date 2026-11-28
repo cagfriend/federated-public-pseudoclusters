@@ -1,6 +1,6 @@
 # 私有兼容更新与公共教师拟合：短程预先设计
 
-旧ESD/NormExp实现和完整结果不改。11个核心源码逐字节备份至D:/dsh playground/baselines/esd_before_private_preserving_v3；结果保留原目录引用。旧完整试验未保存最终模型权重，不虚称已备份训练权重。
+旧ESD/NormExp实现和完整结果不改。11 个核心源码逐字节备份至仓库外部的 baselines/esd_before_private_preserving_v3 目录（发布时未纳入 Git）；结果保留原目录引用。旧完整试验未保存最终模型权重，不虚称已备份训练权重。
 
 第1批只运行50轮：1501/1502×IID/非IID，三个方法各自self/peers两臂。共有24条短轨迹，全部从同一初态/相同数据/私有批次与查询顺序开始。
 

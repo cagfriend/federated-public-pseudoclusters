@@ -38,7 +38,8 @@ def external(method,cfg,models,inputs,assessment,ledger):
    rows.append(dict(round=rnd,traffic=ledger.snapshot(),stats=stats))
    if rnd in evaluation_rounds(cfg['rounds']):ev.append(dict(round=rnd,clients=assess(alg,inputs['private'],assessment,cfg),traffic=ledger.snapshot()))
    if rnd%25==0:print(cfg['seed'],method,rnd,flush=True)
-  return dict(evaluations=ev,rows=rows,traffic=ledger.snapshot(),initial=dict(encoder=common.model_digest([m.encoder for m in models])))
+  return dict(evaluations=ev,rows=rows,traffic=ledger.snapshot(),initial=dict(encoder=common.model_digest([m.encoder for m in models])),
+              final_encoder=common.model_digest([m.encoder for m in alg.models]))
 
 def worker(task):
  seed,partition,method,data,out,rounds,period,manifest_sha,resume=task
@@ -64,7 +65,7 @@ def worker(task):
    run['conservative_upper_bound_bytes']=bound
   else:run=external(method,cfg,models,inputs,assessment,ledger)
   nodes=ledger.node_rows();final=[n for n in nodes if n['round']==rounds]
-  run.update(config=cfg,method=method,seed=seed,partition=partition,provenance=provenance,manifest_sha256=manifest_sha,node_traffic=nodes,network_events=ledger.events,switches=ledger.switches,seconds=time.perf_counter()-start,final_encoder_sha256=None,peak_node_cumulative_bytes=max(n['cumulative_total_bytes'] for n in final),peak_node_round_bytes=max(n['peak_round_total_bytes'] for n in final),migration_bytes=sum(e['bytes'] for e in ledger.events if e['kind'].startswith('migration')),control_bytes=sum(e['bytes'] for e in ledger.events if e['kind'].startswith('control')))
+  run.update(config=cfg,method=method,seed=seed,partition=partition,provenance=provenance,manifest_sha256=manifest_sha,node_traffic=nodes,network_events=ledger.events,switches=ledger.switches,seconds=time.perf_counter()-start,final_encoder_sha256=run.pop('final_encoder',None),peak_node_cumulative_bytes=max(n['cumulative_total_bytes'] for n in final),peak_node_round_bytes=max(n['peak_round_total_bytes'] for n in final),migration_bytes=sum(e['bytes'] for e in ledger.events if e['kind'].startswith('migration')),control_bytes=sum(e['bytes'] for e in ledger.events if e['kind'].startswith('control')))
   write(path,run);write(receipt,dict(sha256=sha(path)));return run
 
 def reports(out,runs):

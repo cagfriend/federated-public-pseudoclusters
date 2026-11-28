@@ -1,5 +1,7 @@
 """Physical-node ledgers and deterministic coordinator rotation; in-memory transport."""
 import copy,json
+
+
 from types import SimpleNamespace
 from unittest.mock import patch
 import numpy as np
@@ -8,6 +10,9 @@ from experiments.public_scaling.protocol import Traffic
 from experiments.mnist_external_comparison.wire import CompactWire
 from experiments.relation_research.dense_wire import encode_packet,decode_packet
 from experiments.relation_research.pair_graph_teacher import PairGraphTeacher
+
+# Fixed small receipt ACK charged per notified client at handover.
+CONTROL_ACK_BYTES=8
 
 class Ledger:
  def __init__(self,period=10,rotating=True):
@@ -21,7 +26,7 @@ class Ledger:
    # Deterministic schedule is pre-agreed; still account a switch notification and receipt ACKs.
    for c in range(6):
     if c!=new:
-     self.add(len(packet)+4,new,c,'control_down'); self.add(8,c,new,'control_up')
+     self.add(len(packet)+4,new,c,'control_down'); self.add(CONTROL_ACK_BYTES,c,new,'control_up')
    self.switches.append(dict(round=rnd,old=old,new=new))
   self.leader=new
   return old,new
@@ -54,6 +59,9 @@ class RotatingScores:
   self.traffic=SimpleNamespace(snapshot=lambda:ledger.snapshot({'fixed_up','fixed_down','control_up','control_down'}))
   self.reset()
  def reset(self):
+  # A new coordinator re-registers the fixed graph and metadata and rebuilds the
+  # full 4-bit baseline. This is deliberately conservative: it charges setup again
+  # instead of assuming the previous differential state may be reused for free.
   leader=self.ledger.leader;self.mapping=[leader]+[c for c in range(6) if c!=leader]
   edges,samples,classes,widths,bits=self.args
   original_add=Traffic.add;ledger=self.ledger;mapping=self.mapping

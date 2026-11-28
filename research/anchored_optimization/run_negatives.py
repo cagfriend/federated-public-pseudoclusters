@@ -1,4 +1,4 @@
-import argparse, json, hashlib, sys
+import argparse, json, os, hashlib, sys
 from pathlib import Path
 import numpy as np
 from threadpoolctl import threadpool_limits
@@ -10,7 +10,9 @@ from experiments.relation_research.dense_wire import DenseWire
 from experiments.relation_research.qflesd_ablation import train_arm as original
 from experiments.mnist_soft_teacher.run import configure_threads
 from negative_trainer import train_arm
-DATA='C:/Users/tjp/Documents/Codex/2026-10-14/new-chat/outputs/federated-public-pseudoclusters/outputs/mnist_external_comparison/data'
+DATA = os.environ.get('MNIST_DATA_ROOT', '')
+if not DATA or not (Path(DATA) / 'MNIST' / 'raw').is_dir():
+    raise SystemExit('Set MNIST_DATA_ROOT to the parent directory containing MNIST/raw.')
 p=argparse.ArgumentParser();p.add_argument('--rounds',type=int,default=2);p.add_argument('--seeds',default='1501,1502');p.add_argument('--output',required=True);a=p.parse_args()
 assert 1<=a.rounds<=100
 out=Path(a.output);out.mkdir(parents=True,exist_ok=False)
