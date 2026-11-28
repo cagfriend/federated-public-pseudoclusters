@@ -1,5 +1,7 @@
 # 历史研究索引
 
+最新主发布为[轮换聚合双方法](METHOD.md)与[五方法300轮结果](../outputs/mnist_rotating_comparison/results_full/)。两方法的共用目标及排序差异已统一说明；下列内容为之前固定聚合者及短程研究，不覆盖最新结论。[近期四轮优化反证](RECENT_OPTIMIZATION.md)。
+
 ## 1. 原版 ESD、NormExp 和早期方法
 
 | 方法或研究 | 实现与结果 |

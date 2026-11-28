@@ -1,0 +1,47 @@
+{
+  "rounds": 300,
+  "seeds": [
+    1501,
+    1502
+  ],
+  "partitions": [
+    "iid",
+    "dirichlet_0.1"
+  ],
+  "rotation_period": 10,
+  "data_dir": "C:\\Users\\tjp\\Documents\\Codex\\2026-10-14\\new-chat\\outputs\\federated-public-pseudoclusters\\outputs\\mnist_external_comparison\\data",
+  "methods": [
+    "anchored_rotating",
+    "pairgraph_local_rotating",
+    "Hetero-SSFL_rotating",
+    "Hetero-SSFL_fixed",
+    "FedMKD_fixed"
+  ],
+  "sources": {
+    "rotating_comparison.py": "300ff74ab3725748b2e31ab553a14e57eb1835b7a0dfad9afc72faf564ccd9e2",
+    "rotating_transport.py": "c471eef8f36893ae9d282e0171b79994ff25ac41d75811d47c0d3bef1a3fb644",
+    "rotating_trainer.py": "659614c075598591106d93b75a924e1c442028afdfe60612ec8d83d664bddbae",
+    "qflesd_ablation.py": "dce8e4a2e3d454b574fca354d6a36e89d3c869d93fede5e6ab3073cb0e967acd",
+    "pair_graph_teacher.py": "00679cb3c3329c788d692085eac47ea6f31efeeccb356ef959e71dc497ffd89a",
+    "dense_wire.py": "70422f530955355ca4a05d8e285f4773f6f74120f16e4872d9015de5164a7398",
+    "external_controls.py": "9dbd67bff4f995b0655afa640fb626e84fc1ea63295bb9fecdc9e91e73e91d71"
+  },
+  "dependencies": {
+    "experiments/external_pilot/hetero.py": "fe8c2206510a85a504bf47469ac5faa4178fd95ff6559d504654730fac886ca1",
+    "experiments/external_pilot/fedmkd.py": "8576b918c29c69919aba7b0a1128a15423c95e60ee3716dec24b3c59e9d2f4ed",
+    "experiments/external_pilot/common.py": "7ee75c194680001afcf2afde88da5f70a60f9fa0d64ec20277756819c9d6e38e",
+    "experiments/mnist_soft_teacher/wire.py": "f8222dec440abda426127015b97d155fb92e9544125bfd1a5da4730aeba73d47",
+    "experiments/public_scaling/protocol.py": "2f21377654a6bb4a8af86161895e9706b39e41fbe802acfd4a0dd6b1342155b2",
+    "experiments/public_scaling/codec.py": "582e351a61ead412ca8eece559d3d164184f8dae0ce384f0c5c0071087c91583",
+    "experiments/mnist_external_comparison/wire.py": "375d9feee985dcacc4187eb7849bf307f3fba6bcc0f76651beb96eb6404d003a",
+    "experiments/mnist_external_comparison/data.py": "18bce5425e6d95fe1a6bb65dfb998ece1120b8ac5e89e5d69e2e7d41eadf2dba",
+    "experiments/mnist_trainable_relations/engine.py": "8ef564f4085ce1891aa9c44ca582749d73e44125259970da32e23edb3020c0dc",
+    "experiments/mnist_cold_start/run.py": "42ec0522fa2194944784f2d19c7773c4d876f0db158395ec48253513cbf73a18"
+  },
+  "versions": {
+    "python": "3.12.7 | packaged by Anaconda, Inc. | (main, Oct  4 2024, 13:17:27) [MSC v.1929 64 bit (AMD64)]",
+    "torch": "2.7.1+cu118",
+    "numpy": "1.26.4"
+  },
+  "notes": "In-memory serialized transport; fixed-members deterministic coordinator rotation, not distributed election/failover. Hetero migrates full previous kernel. Relations reset and re-register at handover. No Self primary baseline. Endpoint totals count each network byte twice."
+}
