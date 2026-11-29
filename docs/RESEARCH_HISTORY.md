@@ -1,6 +1,6 @@
 # 历史研究索引
 
-最新主发布为[轮换聚合双方法](METHOD.md)与[五方法300轮结果](../outputs/mnist_rotating_comparison/results_full/)。两方法的共用目标及排序差异已统一说明；下列内容为之前固定聚合者及短程研究，不覆盖最新结论。[近期四轮优化反证](RECENT_OPTIMIZATION.md)。
+最新主发布已升级为[无状态单 8-bit 轮换双方法](METHOD.md)与[300 轮正式归档](../outputs/mnist_stateless_8bit/results_full/)（移除了冗余 4-bit 固定边上传与切主重注册）。此前带 4-bit `ScoreProtocol` 的[旧轮换方法](HISTORICAL_ROTATING_4BIT_METHOD.md)与[五方法 300 轮归档](../outputs/mnist_rotating_comparison/results_full/)继续完整保留作历史对照；[近期四轮优化反证](RECENT_OPTIMIZATION.md)。
 
 ## 1. 原版 ESD、NormExp 和早期方法
 

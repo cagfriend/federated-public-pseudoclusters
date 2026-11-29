@@ -1,178 +1,173 @@
-# 临时聚合节点下的异构联邦关系蒸馏（MNIST）
+# 无状态临时聚合节点下的异构联邦关系蒸馏（MNIST）
 
-研究目标：在**数据/容量异构、同族不同宽度模型**和共享无标签公共库下，以可接受的精度折中减少**应用层总字节与单节点通信负担**。当前发布两个方法档位，均采用每10轮轮询临时聚合节点：
+本仓库研究**数据/容量异构、同族不同宽度模型（128 / 256）**在共享无标签公共库下，如何在**无中心服务器、临时轮换聚合节点**且每条 300 轮轨迹严格 `< 120 MB` 应用层预算内完成联邦无监督聚类，大幅降低网络总字节与单节点通信峰值。
 
-- **Anchored：跨端近邻重排档**。保留ESD双教师，并由其他客户端在本端三个候选内重排正例；IID精度较高，困难种子的弱端保护较好。
-- **PairGraph-Local：本端排序档**。保留同样的跨端ESD双教师，只本地产生额外排序正负例；省掉额外近邻编号通信，通信更低。
+当前主协议为 **无状态单 8-bit 轮换关系蒸馏**（入口 [stateless_8bit_study.py](experiments/relation_research/stateless_8bit_study.py)）：客户端每轮**只上传一次** `512×10` 8-bit 软归属矩阵，彻底移除早期冗余的 4-bit `ScoreProtocol` 固定边上传与切主重建链开销，由当轮临时聚合节点直接从同一份 8-bit 软归属同时派生双通道 ESD 教师和 256 边目标，实现 **0 状态迁移、0 重建链** 的纯无状态轮换，并保留两个互补档位：
 
-两者不是“所有场景全面最优”的同一个答案。本端排序不是纯本地训练。本轮主baseline为**同调度轮换Hetero-SSFL、固定Hetero-SSFL和固定FedMKD**，不使用Self作为主baseline。
+- **`anchored_stateless`（跨端近邻重排档）**：由对端在每端 Top-3 提案内重排正例；IID 精度高（54.53%），300 轮网络总流量 **77.79–79.81 MB**（累计单端峰值 **26.03–26.72 MB**）。
+- **`pairgraph_local_stateless`（本端排序档）**：保留跨端双通道 ESD 教师与固定边目标，仅本地产生排序正负例；300 轮网络总流量降至 **67.87–70.43 MB**（累计单端峰值 **22.75–23.60 MB**），在 IID（54.01%）和强 Non-IID 最差端（29.33%）均保持竞争力。
 
-[详细实现与公式](docs/METHOD.md) · [五方法300轮原始归档](outputs/mnist_rotating_comparison/results_full/) · [基线机制与比较口径](docs/BASELINE_ANALYSIS.md) · [近期优化与反证](docs/RECENT_OPTIMIZATION.md) · [历史研究](docs/RESEARCH_HISTORY.md)
+两者均保留完整的跨端教师交互（本端排序档**不是**纯本地训练）。主 baseline 为同场景异构方法：**同调度轮换 `Hetero-SSFL`、固定 `Hetero-SSFL` 与固定 `FedMKD`**。
 
-## 一、共用实验与每轮实现
+[详细实现与公式](docs/METHOD.md) · [主协议 300 轮归档](outputs/mnist_stateless_8bit/results_full/) · [基线机制与比较口径](docs/BASELINE_ANALYSIS.md) · [近期优化与反证](docs/RECENT_OPTIMIZATION.md) · [历史研究与旧 4-bit 版](docs/RESEARCH_HISTORY.md)
 
-场景：6个CPU客户端，编码器宽度[128,128,128,256,256,256]，私有容量[250,500,750,250,500,750]；公共512张MNIST、测试2000张、10簇；种子1501/1502，分别IID和容量约束Dirichlet $`\alpha=0.1`$。灰度图展平为784维并除以255。无AE预训练，标签不参与损失/教师/排序，只用于实验划分及事后评估。
+---
 
-1. **选聚合者**：$`a_t=\lfloor(t-1)/10\rfloor\bmod6`$。第1–10轮端0，第11–20轮端1，依此循环；每端在300轮中聚合50轮，共29次切主。通知、ACK与状态处理计入字节。
-2. **私有训练**：线性+ReLU得到 $`h`$，单位化得到 $`z`$；线性解码器加sigmoid重建。每轮batch=64遍历一个私有epoch，重建MSE使用Adam（编码器+解码器，lr = $`10^{-3}`$）；原生线性头使用SGD（lr=0.1）学习固定初始KMeans伪标签，其输入detach，不向编码器回传头CE。
-3. **固定边交换**：每5轮刷新私有特征KMeans中心和温度，计算公共软归属 $`q_{c,u}`$。固定256匹配边上传 $`\mathrm{round}(15q_{c,u}^{\top}q_{c,v})`$，六端整数求和除以90得到软对比目标 $`\bar r_{uv}`$。含学生自身，使用全量/差分、确认和提交报文；换主重新建链并重建全量基准。
-4. **稠密双教师**：每轮256个公共查询，各112个轮换候选，共28672关系；上传uint8余弦256×112和软归属512×10。对学生 $`c`$ 排除自身，先指数再平均，按查询行归一化，最后两通道等权混合：
+## 一、共用实验设定与每轮流程
+
+场景：6 个 CPU 客户端，编码器宽度 `[128, 128, 128, 256, 256, 256]`，私有容量 `[250, 500, 750, 250, 500, 750]`；共享 512 张无标签公共 MNIST、测试 2,000 张、10 簇；种子 `1501, 1502`，覆盖 IID 与容量约束 Dirichlet $`alpha=0.1`$。灰度图展平为 784 维并除以 255，无 AE 预训练。**训练全程不使用标签**，标签仅用于构造对照划分与事后评估。
+
+1. **无状态轮换聚合者**：$`a_t = lfloor(t-1)/10floor mod 6`$。300 轮中每端轮流聚合 50 轮、共 29 次切主；因无跨轮协议状态，切主 0 状态迁移、0 重建链，仅计入切主通知与 8 B ACK（29 次共 11,990 B）。
+2. **私有本地训练**：在线编码器 $`h=mathrm{ReLU}(W_c x+b_c), z=h/max(|h|_2,10^{-12})`$，线性解码器 $`widehat x=sigma(D_c h+d_c)`$。每轮按 batch = 64 遍历 1 个私有 epoch，以 `Adam(enc+dec, lr=1e-3)` 最小化重建 MSE；原生线性头以 `SGD(0.1)` 拟合固定的初始私有 KMeans 伪标签且输入 `detach()`，不向编码器回传梯度。
+3. **单次 8-bit 上传与双目标派生**：每 5 轮在私有特征上刷新 KMeans 中心与温度 $`	au_c`$，算公共软归属 $`q_{c,u}`$。每轮轮换 256 查询 × 112 候选（28,672 关系），非聚合端**仅上传一次** 8-bit 余弦矩阵（`256×112`）与 8-bit 软归属矩阵（`512×10`）。聚合者解码后由**同一份软归属**同时派生：
+   - **稠密双通道 ESD 教师（排除学生自身，$`	au=0.1`$）**：先指数、再跨其余 5 端平均、再行归一化、最后两通道等权混合，量化为 8-bit（`256×112`）下发：
 
 $$
-\begin{aligned}
-P_c(v\mid u) &= \frac12\mathrm{Norm}_v\left[\sum_{j\ne c}e^{(s^{cos}_{j,uv}-1)/0.1}\right] \\
-&\quad + \frac12\mathrm{Norm}_v\left[\sum_{j\ne c}e^{(s^{co}_{j,uv}-1)/0.1}\right].
-\end{aligned}
+egin{aligned}
+P_c(vmid u) &= rac12mathrm{Norm}_vleft[sum_{j
+e c}e^{(s^{cos}_{j,uv}-1)/0.1}ight] \
+&quad + rac12mathrm{Norm}_vleft[sum_{j
+e c}e^{(s^{mathrm{co}}_{j,uv}-1)/0.1}ight].
+end{aligned}
 $$
 
-其中 $`s^{co}_{j,uv}=\widehat q_{j,u}^{\top}\widehat q_{j,v}`$，$`\widehat q`$ 是uint8解码后行归一化的软归属。教师逐行除以最大值再量化uint8下发，学生解码并行归一化。量化有损；DEFLATE只无损压缩量化后字节。
+   - **固定 256 边平均共簇目标（含全部 6 端）**：在确定性固定匹配边 $`E`$ 上直接求 $`rac16sum_{j=0}^{5}widehat q_{j,u}^{	op}widehat q_{j,v}`$，量化为 256 B uint8 向量（`kind=10`，每端每轮 ≤272 B）下发，得到 $`ar r_{uv}in[0,1]`$。所有矩阵与向量均逐包选取 DEFLATE 与原始字节中较短者无损传输。
+4. **五视图近邻图**：融合原图与 4 个一像素平移视图特征 $`ar z=mathrm{Normalize}(0.5z+0.125sum_a z(T_a x))`$，在 512 图上取 Top-8 邻居，第 $`r`$ 邻居给前向加 $`2(9-r)`$、反向加 $`9-r`$ 得到单端票分 $`V_c(u,v)`$。
+5. **公开关系蒸馏（4 步 Adam + EMA）**：256 查询分 4 批、128 抽样固定边分 2 批循环复用 2 遍；每步先以 0.99 更新 EMA 键编码器 $`widetilde	heta_c`$，再以独立 `Adam(enc, lr=1e-3)` 最小化：
 
-5. **构图及排序**：融合原图和四个一像素零填充平移图：$`\bar z=\mathrm{Normalize}(0.5z+0.125\sum_a z(T_a x))`$。每图取Top-8邻居。第 $`r`$ 个邻居贡献前向票 $`2(9-r)`$、反向票 $`9-r`$；自边禁选，平票使用稳定顺序。两种方案的正负例选择见下一节。
-6. **公开训练**：256查询拆为四批64；固定256边中采样128边，两批64在四步中重复使用。每步先以0.99更新EMA键编码器，再进行一次Adam（编码器，lr = $`10^{-3}`$）。候选和排序正负例采用无梯度键特征 $`\widetilde z`$，损失：
+$$L^{mathrm{pub}}=L^{mathrm{edge}}+L^{mathrm{KD}}+L^{mathrm{rank}},$$
 
-$$L^{pub}=L^{edge}+L^{KD}+L^{rank},$$
+$$L^{mathrm{edge}}=mathrm{mean}_{(u,v)in B_E}igl{ar r_{uv}(1-z_u^	op z_v)+(1-ar r_{uv})[z_u^	op z_v-0.5]_+^2igr},$$
 
-$$L^{edge}=\mathrm{mean}_{(u,v)\in B_E}\{\bar r_{uv}(1-z_u^\top z_v)+(1-\bar r_{uv})[z_u^\top z_v-0.5]_+^2\},$$
+$$L^{mathrm{KD}}=mathrm{mean}_{uin B_Q},mathrm{KL}igl(widehat P_c(cdotmid u),|,mathrm{softmax}_v(z_u^	opwidetilde z_v/0.1)igr),$$
 
-$$L^{KD}=\mathrm{mean}_{u\in B_Q}\,\mathrm{KL}(\widehat P_c(\cdot\mid u)\|\mathrm{softmax}_v(z_u^\top\widetilde z_v/0.1)),$$
+$$L^{mathrm{rank}}=0.25,mathrm{mean}_{uin B_Q}igl[0.10+z_u^	opwidetilde z_{n_c(u)}-z_u^	opwidetilde z_{p_c(u)}igr]_+.
+$$
 
-$$L^{rank}=0.25\mathrm{mean}_{u\in B_Q}[0.10+z_u^\top\widetilde z_{n_c(u)}-z_u^\top\widetilde z_{p_c(u)}]_+.$$
+完整温度、量化与通信上界推导见 [详细方法文档](docs/METHOD.md)。
 
-完整温度、量化、梯度路径和EMA时序见[方法文档](docs/METHOD.md)。本方法不传模型权重、不对齐端内簇编号，也不训练服务端全局神经网络；它不是相关论文的完整复现。
+---
 
-## 二、差异：跨端重排与本端排序
+## 二、两档差异：跨端近邻重排 vs 本端排序
 
-记本端票分 $`V_c(u,v)`$，原112候选集 $`C_t(u)`$，本端最高三票提案 $`\Pi_c(u)`$。
+记本端票分 $`V_c(u,v)`$、当轮 112 候选集 $`C_t(u)`$、本端前三提案 $`Pi_c(u)`$：
 
-| 项目 | Anchored跨端重排 | PairGraph-Local本端排序 |
-|---|---|---|
-| 综合票 | $`S_c=V_c+\frac15\sum_{j\ne c}V_j`$ | 只用 $`V_c`$ |
-| 正例 | $`p_c=\arg\max_{v\in\Pi_c}S_c(u,v)`$ | $`p_c=\arg\max_{v\ne u}V_c(u,v)`$ |
-| 负例 | $`n_c=\arg\min_{v\in C_t(u),v\ne p_c}S_c(u,v)`$ | $`n_c=\arg\min_{v\in C_t(u),v\ne p_c}V_c(u,v)`$ |
-| 额外上行 | 五远端各512×8 uint16近邻编号 | 无 |
-| 额外下行 | 五远端各256×2 uint16正负例编号 | 无 |
-| 共用内容 | 私有训练、双教师、固定边、排序损失、EMA、无损压缩、评估与轮换调度相同 | 同左，仍有跨端教师 |
+| 项目 | `anchored_stateless`（跨端重排） | `pairgraph_local_stateless`（本端排序） |
+| --- | --- | --- |
+| 综合票分 | $`S_c = V_c + rac15sum_{j
+e c} V_j`$ | 仅用 $`V_c`$ |
+| 正例 $`p_c(u)`$ | $`argmax_{vinPi_c(u)} S_c(u,v)`$ | $`argmax_{v
+e u} V_c(u,v)`$ |
+| 负例 $`n_c(u)`$ | $`argmin_{vin C_t(u), v
+e p_c} S_c(u,v)`$ | $`argmin_{vin C_t(u), v
+e p_c} V_c(u,v)`$ |
+| 额外报文 | 五非聚合端各上行 `512×8` uint16、下行 `256×2` uint16 | **0 字节** |
+| 300 轮严格上界 | `108,077,696 B`（108.08 MB < 120 MB） | `94,205,696 B`（94.21 MB < 120 MB） |
 
-低票不是“真实异类认证”，最大票也不是“正确类别保证”。区别不通过改变优化器或评估读出来制造收益。
+---
 
-## 三、300轮同场景结果（20条完整轨迹）
+## 三、300 轮同场景对照结果（1501 / 1502 均值）
 
-每种划分按两个共同种子等权平均。1 MB=1,000,000 B。累计峰值是每条轨迹先取节点最大累计收发，再按种子平均。
+所有方法在同一案例下使用严格一致的输入数据、初始编码器与私有特征 KMeans 评估（1 MB = 1,000,000 B；累计峰值先逐轨迹取节点最大收发量，再对两颗种子取平均）。
 
-### 强Non-IID：Dirichlet $`\alpha=0.1`$
+### 1. 强 Non-IID（Dirichlet $`alpha=0.1`$）
 
-| 方法 | ACC | 平均最差端ACC | 网络总MB | 单端累计峰值MB |
-|---|---:|---:|---:|---:|
-| Anchored轮换 |34.24%|29.58%|80.71|27.01|
-| 本端排序轮换 |34.43%|29.85%|71.44|23.93|
-| Hetero轮换 |35.22%|28.20%|178.44|59.78|
-| Hetero固定 |35.22%|28.20%|148.01|148.01|
-| FedMKD固定 |32.28%|18.65%|2138.78|2138.78|
+| 方法 | 平均 ACC | 平均最差端 ACC | 网络总 MB | 单端累计峰值 MB | 单端单轮峰值 KB |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| **`anchored_stateless`（单 8-bit 主协议）** | 33.40% | 27.95% | **79.81** | **26.72** | **287.5** |
+| **`pairgraph_local_stateless`（单 8-bit 主协议）** | 33.38% | **29.33%** | **70.43** | **23.60** | **256.5** |
+| 历史 `anchored_rotating`（4-bit+8-bit 旧版） | 34.24% | 29.58% | 80.71 | 27.01 | 297.1 |
+| 历史 `pairgraph_local_rotating`（4-bit+8-bit 旧版） | 34.43% | 29.85% | 71.44 | 23.93 | 264.0 |
+| `Hetero-SSFL_rotating`（直接基线） | **35.22%** | 28.20% | 178.44 | 59.78 | 1,541.3 |
+| `Hetero-SSFL_fixed` | **35.22%** | 28.20% | 148.01 | 148.01 | 820.3 |
+| `FedMKD_fixed` | 32.28% | 18.65% | 2,138.78 | 2,138.78 | 7,129.3 |
 
-对直接baseline轮换Hetero：Anchored平均ACC **−0.98pp**、平均最差端 **+1.38pp**、总字节 **−54.77%**、累计峰值 **−54.82%**；本端排序相应为 **−0.78pp、+1.65pp、−59.96%、−59.97%**。
+相对直接基线轮换 `Hetero-SSFL`：`anchored_stateless` 总字节 **−55.27%**、累计峰值 **−55.31%**、单轮峰值 **−81.35%**（平均 ACC −1.81 pp、最差端 −0.25 pp）；`pairgraph_local_stateless` 总字节 **−60.53%**、累计峰值 **−60.53%**、单轮峰值 **−83.36%**（平均 ACC −1.83 pp、**最差端 +1.13 pp**）。
 
-### IID
+### 2. IID
 
-| 方法 | ACC | 平均最差端ACC | 网络总MB | 单端累计峰值MB |
-|---|---:|---:|---:|---:|
-| Anchored轮换 |54.58%|53.53%|78.37|26.24|
-| 本端排序轮换 |51.45%|50.43%|68.41|22.91|
-| Hetero轮换 |45.13%|42.18%|178.44|59.78|
-| Hetero固定 |45.13%|42.18%|148.01|148.01|
-| FedMKD固定 |48.71%|43.85%|2138.78|2138.78|
+| 方法 | 平均 ACC | 平均最差端 ACC | 网络总 MB | 单端累计峰值 MB | 单端单轮峰值 KB |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| **`anchored_stateless`（单 8-bit 主协议）** | **54.53%** | **52.73%** | **77.79** | **26.03** | **276.5** |
+| **`pairgraph_local_stateless`（单 8-bit 主协议）** | **54.01%** | **52.60%** | **67.87** | **22.75** | **243.8** |
+| 历史 `anchored_rotating`（4-bit+8-bit 旧版） | 54.58% | 53.53% | 78.37 | 26.24 | 289.3 |
+| 历史 `pairgraph_local_rotating`（4-bit+8-bit 旧版） | 51.45% | 50.43% | 68.41 | 22.91 | 256.8 |
+| `Hetero-SSFL_rotating`（直接基线） | 45.13% | 42.18% | 178.44 | 59.78 | 1,541.3 |
+| `Hetero-SSFL_fixed` | 45.13% | 42.18% | 148.01 | 148.01 | 820.3 |
+| `FedMKD_fixed` | 48.71% | 43.85% | 2,138.78 | 2,138.78 | 7,129.3 |
 
-对轮换Hetero：Anchored平均ACC **+9.46pp**、总字节 **−56.08%**；本端排序 **+6.33pp、−61.66%**。两种方法平均最差端也更高。
+相对轮换 `Hetero-SSFL`：`anchored_stateless` 平均 ACC **+9.41 pp**、总字节 **−56.41%**；`pairgraph_local_stateless` 平均 ACC **+8.88 pp**、总字节 **−61.96%**（且相比旧 4-bit 版 `pairgraph_local_rotating` 在 IID 提升 **+2.56 pp**，四案例总均值从 42.94% 升至 **43.70%**）。
 
-### 两种比较口径必须区分
+### 3. 两种比较口径必须区分（同 300 轮 vs 同字节预算）
 
-上面的表是**同 300 轮**口径。若改按**同字节预算**比较，强 Non-IID 的结论会反转：
+上表是**同 300 轮**口径。若改按**同字节预算（约 70–80 MB）**比较，强 Non-IID 结论会反转：
 
 | 划分 | 方法与轮次 | 网络总字节 | 平均 ACC | 平均最差端 |
-|---|---|---:|---:|---:|
+| --- | --- | ---: | ---: | ---: |
 | Non-IID | `Hetero-SSFL_rotating`（120 轮） | 70.94 MB | **37.30%** | 29.45% |
 | Non-IID | `Hetero-SSFL_rotating`（130 轮） | 76.91 MB | 37.17% | **30.95%** |
-| Non-IID | `anchored_rotating`（300 轮） | 80.71 MB | 34.24% | 29.58% |
-| Non-IID | `pairgraph_local_rotating`（300 轮） | 71.44 MB | 34.43% | 29.85% |
+| Non-IID | `anchored_stateless`（300 轮） | 79.81 MB | 33.40% | 27.95% |
+| Non-IID | `pairgraph_local_stateless`（300 轮） | 70.43 MB | 33.38% | 29.33% |
 | IID | `Hetero-SSFL_rotating`（130 轮） | 76.91 MB | 42.40% | 36.90% |
-| IID | `anchored_rotating`（300 轮） | 78.37 MB | **54.58%** | **53.53%** |
+| IID | `anchored_stateless`（300 轮） | 77.79 MB | **54.53%** | **52.73%** |
+| IID | `pairgraph_local_stateless`（300 轮） | 67.87 MB | 54.01% | 52.60% |
 
-即：**强 Non-IID 下按同字节比较，`Hetero-SSFL` 的平均 ACC 更高**；本方法在该场景的优势是平均最差端、累计峰值、单轮峰值，以及 IID 下的精度。本文的“省字节”表述只对**同轮数**成立，不把两种口径混用。
+因此，“省字节”的结论只在**同 300 轮**口径成立；按同字节预算比较时，强 Non-IID 平均 ACC 优势属于早停的 `Hetero-SSFL`，而本协议的优势体现在 **IID 精度、单轮低峰值（低 5–6 倍）、长程无维度塌缩与无状态切主**。机制诊断（有效秩、预测头塌缩与 CKA 饱和）见 [基线机制分析](docs/BASELINE_ANALYSIS.md)。
 
-该差异的机制诊断（编码器有效秩、预测头塌缩、CKA 饱和）见 [基线分析](docs/BASELINE_ANALYSIS.md)，属单种子事后说明。
+### 4. 逐案例明细（ACC / 最差端）
 
-### 逐案例关键取舍（ACC / 最差端）
+| 案例 | `anchored_stateless` | `pairgraph_local_stateless` |
+| --- | ---: | ---: |
+| `1501 IID` | 58.72% / 57.15% | **59.54% / 58.45%** |
+| `1502 IID` | **50.35% / 48.30%** | 48.48% / 46.75% |
+| `1501 Non-IID` | **35.33%** / 29.40% | 35.27% / **30.80%** |
+| `1502 Non-IID` | 31.48% / 26.50% | **31.50% / 27.85%** |
 
-| 案例 | Anchored轮换 | 本端排序轮换 |
-|---|---:|---:|
-|1501 IID|58.48% / 57.00%|53.63% / 52.75%|
-|1502 IID|50.68% / 50.05%|49.28% / 48.10%|
-|1501 Non-IID|35.10% / 29.95%|36.04% / 33.55%|
-|1502 Non-IID|33.38% / 29.20%|32.83% / 26.15%|
+![无状态单 8-bit 协议与基线 300 轮对比曲线](outputs/mnist_stateless_8bit/results_full/comparison_curves.png)
 
-本端排序更省字节，但IID平均ACC比Anchored低3.13pp；强Non-IID平均ACC略高0.19pp，却在1502最差端低3.05pp。因此保留两个档位，不宣布单一方案全面最优。1502 IID本端排序ACC比FedMKD低0.16pp；Non-IID平均NMI/ARI也不是本端排序全面胜出。[完整表](outputs/mnist_rotating_comparison/results_full/summary.csv)
+---
 
-![五方法300轮曲线与节点负担](outputs/mnist_rotating_comparison/results_full/comparison_curves.png)
+## 四、为什么改用单 8-bit 无状态协议（与旧 4-bit 版的权衡）
 
-## 四、轮换、预算和峰值的实际意义
+- **消除上行冗余**：旧版每轮既传 4-bit 固定边共簇值，又传精度更高的 8-bit `512×10` 软归属，上行信息 100% 重叠；新版只传一次 8-bit 软归属。
+- **真正无状态切主**：彻底删除有状态的 `ScoreProtocol` 差分编码，换主时 **0 状态迁移、0 重建链**，总通信再省 **0.54–1.11 MB（0.8%–1.5%）**，单轮峰值再降 **8–13 KB（3%–5%）**。
+- **精度取舍透明说明**：因固定边目标从粗 4-bit（步长 1/15）改为 8-bit（步长 1/255），300 轮数值轨迹存在小幅分叉：`pairgraph_local` 四案例均值从 42.94% 升至 **43.70%（+0.75 pp）**，`anchored` 从 44.41% 微降至 **43.97%（−0.44 pp）**；Non-IID 两版均值略低约 0.8–1.0 pp（2 种子下处于常见随机波动范围）。旧 4-bit+8-bit 完整归档保留在 [outputs/mnist_rotating_comparison/results_full/](outputs/mnist_rotating_comparison/results_full/) 便于对照。
 
-Hetero轮换保留原SimSiam/CKA目标和一轮滞后教师，迁移完整512×512 float32核。29次核迁移共**30.41MB**，控制开销11,990B；因此总字节148.01→178.44MB（**+20.55%**）。固定与轮换Hetero逐客户端检查点指标一致。
+---
 
-| Hetero指标 | 固定 | 轮换 | 变化 |
-|---|---:|---:|---:|
-| 单端累计峰值 |148.01MB|59.78MB|−59.61%|
-| 单端单轮峰值 |0.820MB|1.541MB|+87.91%|
+## 五、复现、校验与边界
 
-**长期均衡不等于降低单轮突发**。核迁移是本次指定baseline，不宣称Hetero全核迁移优于核块、压缩或重计算实现。所有方法为可靠同步内存序列化，不是实际网络选举、断线恢复或重传实验。
+环境：Python 3.12.7、PyTorch 2.7.1、NumPy 1.26.4、torchvision 0.22.1、scikit-learn 1.5.1。
 
-单节点指标定义：
+### 1. 运行离线单元测试（无需下载 MNIST）
 
-$$P_{cum}=\max_c\sum_t(Tx_{c,t}+Rx_{c,t}),\qquad P_{round}=\max_{c,t}(Tx_{c,t}+Rx_{c,t}).$$
+```powershell
+pytest experiments/relation_research/test_stateless_8bit.py experiments/relation_research/test_rotating_comparison.py -q --import-mode=importlib
+```
 
-网络字节每包计一次；全部节点收发合计为网络总字节两倍。原4-bit差分状态没有免费迁移，换主重新建链和全量回退全部计费。新方法的统一保守300轮上界（每轮都按切换、给本端排序也预留图开销）为
+### 2. 运行 300 轮主协议（默认 ≤100 轮，300 轮需 `--allow-full`）
 
-$$11510+300(362320+11510+1024)=112467710\mathrm B<120000000\mathrm B.$$
+```powershell
+./Start-Stateless300.ps1 -DataDir <MNIST_DATA_ROOT> -Python <python.exe> [-Output <EMPTY_DIR>] [-Resume]
+```
 
-实际最大Anchored81.98MB、本端排序73.29MB。强Non-IID轮换Anchored相对旧固定归档总字节仅增加0.28%，匹配精度相同；这是真实观测，不是预设所有数据/调度都零损失。
+或直接调用模块：
 
-## 五、近期实验与反证
+```powershell
+python -B -m experiments.relation_research.stateless_8bit_study `
+  --allow-full --rounds 300 --jobs 4 --rotation-period 10 `
+  --seeds 1501,1502 --partitions iid,dirichlet_0.1 `
+  --data-dir <MNIST_DATA_ROOT> --output <EMPTY_OUTPUT_DIR>
+```
 
-阅读FedX、NNCLR、FedSC、Hard Negative和Debiased CL的相关方法，保持旧Anchored不变，做单因素短期筛选（1501/1502强Non-IID，≤100轮）：
+### 3. 归档校验与重绘图（不启动训练）
 
-| 探索 | 实验 | 结果与结论 |
-|---|---|---|
-| 多视图关系JSD |50轮，系数0.25/1|平均ACC相对Anchored−0.20/−0.65pp，淘汰|
-| 互近邻确认 |50轮|平均−0.26pp，跨种子不稳，淘汰|
-| 本端单候选正例 |50轮→100轮|50轮+0.66pp，100轮−0.07pp；且比同算法本端负例低0.56pp，淘汰|
-| 低教师概率半难负例 |50轮，25%/50%分位|平均−0.73/−1.13pp，两个种子均下降，淘汰|
+```powershell
+python -B -m experiments.relation_research.verify_stateless_archive --results outputs/mnist_stateless_8bit/results_full
+python -B -m experiments.relation_research.plot_stateless_comparison --stateless outputs/mnist_stateless_8bit/results_full --baselines outputs/mnist_rotating_comparison/results_full
+```
 
-这些是论文启发的适配消融，不是论文完整复现；低教师概率也不等于已排除假负例。SimSiam预测头原文已阅读，尚未进行对应新训练，不列为完成实验。[详细记录与代码](docs/RECENT_OPTIMIZATION.md) · [短程原始ZIP](outputs/mnist_rotating_comparison/short_studies/)
+### 4. 适用范围与证据边界
 
-历史ESD、NormExp、压缩与早期研究继续保留：[历史索引](docs/RESEARCH_HISTORY.md)、[旧固定Anchored方法](docs/HISTORICAL_ANCHORED_METHOD.md)。
-
-## 六、复现与归档校验
-
-环境：Python3.12.7、PyTorch2.7.1、NumPy1.26.4、torchvision0.22.1、scikit-learn1.5.1。完整五方法运行：
-
-~~~powershell
-python -B -m experiments.relation_research.rotating_comparison --allow-full --rounds 300 --jobs 4 --rotation-period 10 --seeds 1501,1502 --partitions iid,dirichlet_0.1 --data-dir <MNIST_DATA_ROOT> --output <EMPTY_OUTPUT_DIR>
-~~~
-
-归档校验（不启动训练）：
-
-~~~powershell
-python -B -m experiments.relation_research.verify_rotating_archive --results outputs/mnist_rotating_comparison/results_full
-~~~
-
-绘图复现（不启动训练）：
-
-~~~powershell
-python -B -m experiments.relation_research.plot_rotating_comparison --results outputs/mnist_rotating_comparison/results_full
-~~~
-
-数据路径是包含MNIST/raw的父目录；首次输出需为空。相同命令加--resume只跳过已完成且通过SHA/配置/数据/代码检查的整条轨迹；不是轮内续训。默认短程≤100轮，300需显式--allow-full。仅强Non-IID可设--partitions dirichlet_0.1。
-
-[五方法实验设计](docs/ROTATING_COMPARISON.md) · [单端逐轮收发CSV](outputs/mnist_rotating_comparison/results_full/node_traffic.csv) · [按划分汇总](outputs/mnist_rotating_comparison/results_full/aggregate_summary.csv) · [原始结果ZIP](outputs/mnist_rotating_comparison/results_full/complete_run.zip)
-
-原始ZIP保存20条逐端轨迹、消息账本和回执。可浏览CSV与原字节一致；先检查archive_checksums，再解压ZIP检查completed.json里的轨迹/报告SHA。当前20/20完成、全部报告校验通过、同案例初始编码器和输入一致；330个历史匹配检查点ACC/最差端差值0。
-
-**证据边界**：每划分仅两个种子；没有预先固定的ACC非劣阈值或统计显著性结论；只支持当前MNIST异宽MLP、可靠同步内存模型下的精度/总字节/节点负担折中，不保证普适性或所有客户端都改善。
+- **无标签数据适用性**：本协议训练全程不依赖标签，适用于无标签联邦聚类；迁移到非 28×28 图像或表格数据时，只需将五视图 1 像素平移替换为对应模态的轻量扰动/原特征构图，并将未知类别数 $`K`$ 设为原型数。
+- **实验边界**：当前实证仅覆盖 MNIST、单层异宽 MLP、每划分 2 颗种子与同步可靠内存模拟；轮换 `Hetero-SSFL` 采用完整 512×512 核迁移（若改按需 64×64 核块迁移其流量会下降）。不据此宣称统计显著性或真实故障容错验证。

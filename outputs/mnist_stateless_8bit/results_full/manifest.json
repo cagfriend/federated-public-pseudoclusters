@@ -1,0 +1,36 @@
+{
+  "rounds": 300,
+  "seeds": [
+    1501,
+    1502
+  ],
+  "partitions": [
+    "iid",
+    "dirichlet_0.1"
+  ],
+  "rotation_period": 10,
+  "methods": [
+    "anchored_stateless",
+    "pairgraph_local_stateless"
+  ],
+  "reference_zip_sha256": "7d7365b0c5d043e5ef80276ba9c7bead4e8ac304804eaaa269c13052cc894c1f",
+  "sources": {
+    "stateless_8bit_study.py": "52079b74eb64ca3ce635c93fe607e38420735c67933b22bc3dcfe80e5a0f01b8",
+    "rotating_transport.py": "412ccf0a55ce62e251045761d4050dcfd67a2ec204d9d71b01520da6d1e48eb3",
+    "pair_graph_teacher.py": "00679cb3c3329c788d692085eac47ea6f31efeeccb356ef959e71dc497ffd89a",
+    "dense_wire.py": "70422f530955355ca4a05d8e285f4773f6f74120f16e4872d9015de5164a7398"
+  },
+  "dependencies": {
+    "experiments/mnist_dense_teacher/run.py": "0da4452385ad44f364f8aa3bde73367eff489156baeb2781f5056f7b5287b844",
+    "experiments/mnist_soft_teacher/run.py": "b5d47ca3f1e83992b5fd3e6e35efd1ea39e7b5f43ebb12992b1635042906f87a",
+    "experiments/mnist_external_comparison/data.py": "18bce5425e6d95fe1a6bb65dfb998ece1120b8ac5e89e5d69e2e7d41eadf2dba",
+    "experiments/mnist_trainable_relations/engine.py": "8ef564f4085ce1891aa9c44ca582749d73e44125259970da32e23edb3020c0dc",
+    "experiments/mnist_cold_start/run.py": "42ec0522fa2194944784f2d19c7773c4d876f0db158395ec48253513cbf73a18"
+  },
+  "versions": {
+    "python": "3.12.7 | packaged by Anaconda, Inc. | (main, Oct  4 2024, 13:17:27) [MSC v.1929 64 bit (AMD64)]",
+    "torch": "2.7.1+cu118",
+    "numpy": "1.26.4"
+  },
+  "note": "Stateless single-8-bit-membership protocol: no 4-bit fixed-edge upload, no ScoreProtocol setup/re-registration. Fixed-edge target derived at coordinator from received 8-bit memberships and sent down as uint8 (kind=10)."
+}
