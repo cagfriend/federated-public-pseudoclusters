@@ -136,7 +136,7 @@ L_c^{\mathrm{pub}}=L_c^{\mathrm{edge}}+L_c^{\mathrm{KD}}+L_c^{\mathrm{rank}}
 $$
 
 $$
-L_c^{\mathrm{edge}}=\mathrm{mean}_{(u,v)\in B_E}\left[\bar r_{uv}(1-z_u^{\top}z_v)+(1-\bar r_{uv})[z_u^{\top}z_v-0.5]_+^2\right]
+L_c^{\mathrm{edge}}=\frac{1}{|B_E|}\sum_{(u,v)\in B_E}\left(\bar r_{uv}(1-z_u^\top z_v)+(1-\bar r_{uv})[z_u^\top z_v-0.5]_+^2\right)
 $$
 
 $$

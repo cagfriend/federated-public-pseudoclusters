@@ -54,7 +54,7 @@ L^{\mathrm{pub}}=L^{\mathrm{edge}}+L^{\mathrm{KD}}+L^{\mathrm{rank}}
 $$
 
 $$
-L^{\mathrm{edge}}=\mathrm{mean}_{(u,v)\in B_E}\left\{\bar r_{uv}(1-z_u^\top z_v)+(1-\bar r_{uv})[z_u^\top z_v-0.5]_+^2\right\}
+L^{\mathrm{edge}}=\frac{1}{|B_E|}\sum_{(u,v)\in B_E}\left(\bar r_{uv}(1-z_u^\top z_v)+(1-\bar r_{uv})[z_u^\top z_v-0.5]_+^2\right)
 $$
 
 $$
