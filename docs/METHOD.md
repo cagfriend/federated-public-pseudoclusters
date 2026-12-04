@@ -1,6 +1,6 @@
 # 无状态单 8-bit 轮换聚合关系蒸馏：共用实现与两种排序方案
 
-当前主协议统一入口：[stateless_8bit_study.py](../experiments/relation_research/stateless_8bit_study.py)，离线单测见 [test_stateless_8bit.py](../experiments/relation_research/test_stateless_8bit.py)，近邻投票与无损包编解码复用 [pair_graph_teacher.py](../experiments/relation_research/pair_graph_teacher.py)、[dense_wire.py](../experiments/relation_research/dense_wire.py) 和 [rotating_transport.py](../experiments/relation_research/rotating_transport.py)。此前带 4-bit `ScoreProtocol` 固定边通道的历史轮换版本完整保留在 [HISTORICAL_ROTATING_4BIT_METHOD.md](HISTORICAL_ROTATING_4BIT_METHOD.md) 与 [rotating_comparison.py](../experiments/relation_research/rotating_comparison.py)。
+原单 8-bit 协议入口：[stateless_8bit_study.py](../experiments/relation_research/stateless_8bit_study.py)，离线单测见 [test_stateless_8bit.py](../experiments/relation_research/test_stateless_8bit.py)，近邻投票与无损包编解码复用 [pair_graph_teacher.py](../experiments/relation_research/pair_graph_teacher.py)、[dense_wire.py](../experiments/relation_research/dense_wire.py) 和 [rotating_transport.py](../experiments/relation_research/rotating_transport.py)。此前带 4-bit `ScoreProtocol` 固定边通道的历史轮换版本完整保留在 [HISTORICAL_ROTATING_4BIT_METHOD.md](HISTORICAL_ROTATING_4BIT_METHOD.md) 与 [rotating_comparison.py](../experiments/relation_research/rotating_comparison.py)。
 
 ## 1. 目标、场景与标记
 

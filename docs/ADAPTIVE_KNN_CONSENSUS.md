@@ -48,10 +48,10 @@ $$
 | --- | --- |
 | 新增上行 | 0 B。复用 `kind=8`，每轮只上传所选中心产生的同一份软隶属度矩阵。 |
 | 新增下行 | 每次共识刷新 5 份 `kind=11`，每份 512 B 数据和 16 B 报头，最多 2,640 B。 |
-| 50 轮实际新增下行 | 四颗种子的均值约 14 KB。整个协议的实测总字节见归档。 |
+| 实际新增下行 | 四颗种子的均值约为 50 轮 14 KB、300 轮 84 KB。整个协议的实测总字节见归档。 |
 | 300 轮通信上界 | $108{,}077{,}696 + 60\times5\times528=108{,}236{,}096$ B，约 108.24 MB。 |
 
-上界采用六端、公共池 512 张、每 10 轮切换聚合者、每 5 轮更新共识的设置。报文在原始编码与 DEFLATE 中取更短的一种。上界包含切换控制预算，未含传输层开销。50 轮结果是实测，300 轮数字是报文上界。
+上界采用六端、公共池 512 张、每 10 轮切换聚合者、每 5 轮更新共识的设置。报文在原始编码与 DEFLATE 中取更短的一种。上界包含切换控制预算，未含传输层开销。50 轮与 300 轮均有实测归档。上表的 108.24 MB 是 300 轮报文上界。
 
 ## 复现
 
@@ -63,4 +63,10 @@ python -B -m experiments.public_consensus_kmeans.consensus_study --rounds 50 --s
 python -B -m experiments.public_consensus_kmeans.consensus_study --rounds 50 --seeds 1501,1502,1503,1504 --data-dir ./data --methods anchored_stateless,consensus_anchor_knn,consensus_anchor_adaptive --anchor-weight 0.25 --coverage-threshold 0.25 --output results/adaptive_knn_comparison_50
 ~~~
 
-输出包括逐端测试 ACC、NMI、ARI，训练曲线，门控距离及选择记录，每轮通讯账本和源文件摘要。[50 轮配对实验与局限](../outputs/mnist_adaptive_knn/results_50/README.md) · [原单 8-bit 方法](METHOD.md) · [历史研究](RESEARCH_HISTORY.md)
+300 轮四种子配对的复现命令如下，两种方法使用相同的锚点权重。
+
+~~~powershell
+python -B -m experiments.public_consensus_kmeans.consensus_study --rounds 300 --seeds 1501,1502,1503,1504 --data-dir ./data --methods consensus_anchor_adaptive,consensus_anchor_knn --anchor-weight 0.25 --coverage-threshold 0.25 --output results/adaptive_knn_comparison_300
+~~~
+
+输出包括逐端测试 ACC、NMI、ARI，训练曲线，门控距离及选择记录，每轮通讯账本和源文件摘要。[300 轮配对实验](../outputs/mnist_adaptive_knn/results_300/README.md) · [50 轮配对实验与局限](../outputs/mnist_adaptive_knn/results_50/README.md) · [原单 8-bit 方法](METHOD.md) · [历史研究](RESEARCH_HISTORY.md)

@@ -61,10 +61,8 @@ $$
 
 $$11{,}510+300\,(358{,}800+3{,}520)=108{,}707{,}510\ \mathrm B < 120{,}000{,}000\ \mathrm B.$$
 
-种子 1501、1502 各自实测 79,139,015 B 和 81,821,629 B，包含约 9.66 MB 的新增编号报文。
-
 ## 4. 评估、归档与比较
 
 各端用私有特征拟合 KMeans（聚类数 10，`n_init=3`，`max_iter=100`，随机状态为 `seed + 101*client`），预测同一测试集。标签用于 ACC、NMI 和 ARI 评价。完整轨迹记录初始参数指纹、公共边调度、实际字节和逐端指标。对历史归档使用共同种子并校验定义一致的初始化和公共边调度，同时报告同轮结果和预算内历史检查点。
 
-[正式结果与校验清单](../outputs/mnist_anchored/results_full/) · [运行指令](../README.md#五复现与运行) · [原始 ESD 和其他历史方法](RESEARCH_HISTORY.md)
+[历史训练入口](../experiments/relation_research/compression_study.py) · [当前主方法](ADAPTIVE_KNN_CONSENSUS.md) · [原始 ESD 和其他历史方法](RESEARCH_HISTORY.md)

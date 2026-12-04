@@ -165,6 +165,4 @@ $$P_{cum}=\max_c\sum_t(Tx_{c,t}+Rx_{c,t}),\qquad P_{round}=\max_{c,t}(Tx_{c,t}+R
 
 各端当前私有特征拟合KMeans（n_init=3、max_iter=100、random_state=seed+101c），预测共同测试集，计算Hungarian ACC、NMI、ARI和最差端ACC。原生头单列，不用于改变主评估。主baseline是轮换Hetero、固定Hetero、固定FedMKD；不以Self作本轮主对照。
 
-[五方法300轮归档](../outputs/mnist_rotating_comparison/results_full/)包含20条完整轨迹、逐消息/节点账本、报告和SHA。短程六节点回归验证通过；300轮轮换/固定Hetero所有检查点逐客户端指标一致；历史固定baseline及Anchored的330个匹配检查点ACC/最差端最大差0。仅两个种子，未证明普适性或统计显著性。
-
-[运行设计](ROTATING_COMPARISON.md) · [主页结果](../README.md) · [近期失败研究](RECENT_OPTIMIZATION.md) · [旧固定Anchored方法](HISTORICAL_ANCHORED_METHOD.md)
+[运行设计](ROTATING_COMPARISON.md) · [主页结果](../README.md) · [早期优化实现索引](RECENT_OPTIMIZATION.md) · [旧固定Anchored方法](HISTORICAL_ANCHORED_METHOD.md)

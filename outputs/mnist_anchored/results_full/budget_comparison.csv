@@ -1,3 +1,0 @@
-﻿seed,partition,arm,budget_bytes,last_under_budget_round,last_under_budget_bytes,last_under_budget_acc_pct,last_under_budget_worst_pct,full_round,full_bytes,full_acc_pct,full_within_budget,unused_budget_bytes
-1501,dirichlet_0.1,anchored,120000000,300,79139015,35.099999999999994,29.95,300,79139015,35.099999999999994,True,40860985
-1502,dirichlet_0.1,anchored,120000000,300,81821629,33.38333333333334,29.2,300,81821629,33.38333333333334,True,38178371

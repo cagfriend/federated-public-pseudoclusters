@@ -1,4 +1,4 @@
-# 五方法临时聚合节点300轮对照
+# 历史五方法轮换对照的运行设计
 
 ## 实验组
 - anchored_rotating：原Anchored，每10轮轮换聚合者。
@@ -46,4 +46,4 @@
 ## 产物
 manifest.json：依赖指纹和版本；runs：完整轨迹、消息账本、SHA回执；curves.csv：检查点ACC/最差端/NMI/ARI/总字节/单端峰值；summary.csv：逐种子末轮结果；aggregate_summary.csv：按划分和方法汇总；paired.csv：对三个baseline同种子同轮差值及字节/峰值节省；completed.json：报告校验。
 
-原方法和历史结果保持不变。新增rotating_trainer.py为独立副本。未启动300轮，未提交推送GitHub。
+[当前自适应与固定 KNN 300 轮结果](../outputs/mnist_adaptive_knn/results_300/README.md) · [外部基线历史数据表](../outputs/mnist_reference_baselines/results_300/README.md)

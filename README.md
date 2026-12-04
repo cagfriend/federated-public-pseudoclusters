@@ -6,13 +6,22 @@
 
 **自适应 KNN 公共共识（`consensus_anchor_adaptive`）** 在单 8-bit 轮换关系蒸馏上复用各端原有的公共 Top-8 邻居图。每五轮由临时聚合者做一次公共谱划分，各客户端根据无标签的公共与私有簇覆盖差异，选择私有 KMeans 或公共锚定中心。默认门控阈值和公共样本权重均为 0.25。
 
-MNIST 的四种子 50 轮配对实验中，自适应版的 IID 平均 ACC 为 **51.88%**，与私有 KMeans 基线相同。强 Non-IID 的平均 ACC 从 **33.56%** 提升到 **36.62%**，最差端从 **27.71%** 提升到 **29.61%**。相较固定 KNN 共识，自适应版的强 Non-IID 均值低 0.18 个百分点，最差端高 0.95 个百分点。新增共识上行是 **0 B**，50 轮实际新增下行约 **14 KB**。默认 300 轮配置的应用层通信上界为 **108.24 MB**。
+### 最新 300 轮对照
+
+两种 KNN 共识方法在相同数据、初始化和固定边调度下运行，公共锚点权重均为 0.25。按 1501、1502、1503、1504 四颗种子汇总，每格给出 **平均 ACC / 平均最差端 ACC / 应用层总通信量**。
+
+| 分区 | 自适应 KNN | 固定 KNN |
+| --- | --- | --- |
+| IID | **50.64% / 49.09% / 77.23 MB** | 48.09% / 46.29% / 81.12 MB |
+| 强 Non-IID（Dirichlet α=0.1） | **37.80%** / 28.94% / **77.49 MB** | 37.38% / **30.45%** / 79.20 MB |
+
+自适应版在 IID 的平均 ACC 高 2.55 个百分点，主要来自 seed 1501。在强 Non-IID 下平均 ACC 高 0.42 个百分点，平均最差端低 1.51 个百分点。两种方法的共识额外上行为 0，每条 300 轮轨迹的共识下行约 84 KB。默认参数下的应用层通信上界为 **108.24 MB**。
 
 ~~~powershell
-python -B -m experiments.public_consensus_kmeans.consensus_study --rounds 50 --seeds 1501,1502,1503,1504 --data-dir ./data --output results/adaptive_knn_50
+python -B -m experiments.public_consensus_kmeans.consensus_study --rounds 300 --methods 'consensus_anchor_adaptive,consensus_anchor_knn' --seeds '1501,1502,1503,1504' --anchor-weight 0.25 --coverage-threshold 0.25 --data-dir ./data --output results/adaptive_knn_comparison_300
 ~~~
 
-[主方法实现与设计动机](docs/ADAPTIVE_KNN_CONSENSUS.md) · [50 轮配对结果与消融](outputs/mnist_adaptive_knn/results_50/README.md) · [实验代码](experiments/public_consensus_kmeans/consensus_study.py)
+[主方法与设计动机](docs/ADAPTIVE_KNN_CONSENSUS.md) · [300 轮配对实验](outputs/mnist_adaptive_knn/results_300/README.md) · [50 轮消融](outputs/mnist_adaptive_knn/results_50/README.md) · [实验代码](experiments/public_consensus_kmeans/consensus_study.py)
 
 ---
 
@@ -25,7 +34,7 @@ python -B -m experiments.public_consensus_kmeans.consensus_study --rounds 50 --s
 
 两者均保留完整的跨端教师交互（本端排序档**不是**纯本地训练）。主 baseline 为同场景异构方法：**同调度轮换 `Hetero-SSFL`、固定 `Hetero-SSFL` 与固定 `FedMKD`**。
 
-[详细实现与公式](docs/METHOD.md) · [主协议 300 轮归档](outputs/mnist_stateless_8bit/results_full/) · [基线机制与比较口径](docs/BASELINE_ANALYSIS.md) · [近期优化与反证](docs/RECENT_OPTIMIZATION.md) · [历史研究与旧 4-bit 版](docs/RESEARCH_HISTORY.md)
+[详细实现与公式](docs/METHOD.md) · [原单 8-bit 300 轮归档](outputs/mnist_stateless_8bit/results_full/) · [基线机制与比较口径](docs/BASELINE_ANALYSIS.md) · [近期优化与反证](docs/RECENT_OPTIMIZATION.md) · [历史方法索引](docs/RESEARCH_HISTORY.md)
 
 ---
 
@@ -91,10 +100,8 @@ $$
 
 | 方法 | 平均 ACC | 平均最差端 ACC | 网络总 MB | 单端累计峰值 MB | 单端单轮峰值 KB |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| **`anchored_stateless`（单 8-bit 主协议）** | 33.40% | 27.95% | **79.81** | **26.72** | **287.5** |
-| **`pairgraph_local_stateless`（单 8-bit 主协议）** | 33.38% | **29.33%** | **70.43** | **23.60** | **256.5** |
-| 历史 `anchored_rotating`（4-bit+8-bit 旧版） | 34.24% | 29.58% | 80.71 | 27.01 | 297.1 |
-| 历史 `pairgraph_local_rotating`（4-bit+8-bit 旧版） | 34.43% | 29.85% | 71.44 | 23.93 | 264.0 |
+| **`anchored_stateless`（原单 8-bit 协议）** | 33.40% | 27.95% | **79.81** | **26.72** | **287.5** |
+| **`pairgraph_local_stateless`（原单 8-bit 协议）** | 33.38% | **29.33%** | **70.43** | **23.60** | **256.5** |
 | `Hetero-SSFL_rotating`（直接基线） | **35.22%** | 28.20% | 178.44 | 59.78 | 1,541.3 |
 | `Hetero-SSFL_fixed` | **35.22%** | 28.20% | 148.01 | 148.01 | 820.3 |
 | `FedMKD_fixed` | 32.28% | 18.65% | 2,138.78 | 2,138.78 | 7,129.3 |
@@ -105,15 +112,13 @@ $$
 
 | 方法 | 平均 ACC | 平均最差端 ACC | 网络总 MB | 单端累计峰值 MB | 单端单轮峰值 KB |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| **`anchored_stateless`（单 8-bit 主协议）** | **54.53%** | **52.73%** | **77.79** | **26.03** | **276.5** |
-| **`pairgraph_local_stateless`（单 8-bit 主协议）** | **54.01%** | **52.60%** | **67.87** | **22.75** | **243.8** |
-| 历史 `anchored_rotating`（4-bit+8-bit 旧版） | 54.58% | 53.53% | 78.37 | 26.24 | 289.3 |
-| 历史 `pairgraph_local_rotating`（4-bit+8-bit 旧版） | 51.45% | 50.43% | 68.41 | 22.91 | 256.8 |
+| **`anchored_stateless`（原单 8-bit 协议）** | **54.53%** | **52.73%** | **77.79** | **26.03** | **276.5** |
+| **`pairgraph_local_stateless`（原单 8-bit 协议）** | **54.01%** | **52.60%** | **67.87** | **22.75** | **243.8** |
 | `Hetero-SSFL_rotating`（直接基线） | 45.13% | 42.18% | 178.44 | 59.78 | 1,541.3 |
 | `Hetero-SSFL_fixed` | 45.13% | 42.18% | 148.01 | 148.01 | 820.3 |
 | `FedMKD_fixed` | 48.71% | 43.85% | 2,138.78 | 2,138.78 | 7,129.3 |
 
-相对轮换 `Hetero-SSFL`：`anchored_stateless` 平均 ACC **+9.41 pp**、总字节 **−56.41%**；`pairgraph_local_stateless` 平均 ACC **+8.88 pp**、总字节 **−61.96%**（且相比旧 4-bit 版 `pairgraph_local_rotating` 在 IID 提升 **+2.56 pp**，四案例总均值从 42.94% 升至 **43.70%**）。
+相对轮换 `Hetero-SSFL`：`anchored_stateless` 平均 ACC **+9.41 pp**、总字节 **−56.41%**；`pairgraph_local_stateless` 平均 ACC **+8.88 pp**、总字节 **−61.96%**。
 
 ### 3. 两种比较口径必须区分（同 300 轮 vs 同字节预算）
 
@@ -144,15 +149,7 @@ $$
 
 ---
 
-## 四、为什么改用单 8-bit 无状态协议（与旧 4-bit 版的权衡）
-
-- **消除上行冗余**：旧版每轮既传 4-bit 固定边共簇值，又传精度更高的 8-bit `512×10` 软归属，上行信息 100% 重叠；新版只传一次 8-bit 软归属。
-- **真正无状态切主**：彻底删除有状态的 `ScoreProtocol` 差分编码，换主时 **0 状态迁移、0 重建链**，总通信再省 **0.54–1.11 MB（0.8%–1.5%）**，单轮峰值再降 **8–13 KB（3%–5%）**。
-- **精度取舍透明说明**：因固定边目标从粗 4-bit（步长 1/15）改为 8-bit（步长 1/255），300 轮数值轨迹存在小幅分叉：`pairgraph_local` 四案例均值从 42.94% 升至 **43.70%（+0.75 pp）**，`anchored` 从 44.41% 微降至 **43.97%（−0.44 pp）**；Non-IID 两版均值略低约 0.8–1.0 pp（2 种子下处于常见随机波动范围）。旧 4-bit+8-bit 完整归档保留在 [outputs/mnist_rotating_comparison/results_full/](outputs/mnist_rotating_comparison/results_full/) 便于对照。
-
----
-
-## 五、复现、校验与边界
+## 四、复现、校验与边界
 
 环境：Python 3.12.7、PyTorch 2.7.1、NumPy 1.26.4、torchvision 0.22.1、scikit-learn 1.5.1。
 
@@ -162,7 +159,7 @@ $$
 pytest experiments/relation_research/test_stateless_8bit.py experiments/relation_research/test_rotating_comparison.py -q --import-mode=importlib
 ```
 
-### 2. 运行 300 轮主协议（默认 ≤100 轮，300 轮需 `--allow-full`）
+### 2. 运行原单 8-bit 协议（默认 ≤100 轮，300 轮需 `--allow-full`）
 
 ```powershell
 ./Start-Stateless300.ps1 -DataDir <MNIST_DATA_ROOT> -Python <python.exe> [-Output <EMPTY_DIR>] [-Resume]
@@ -181,10 +178,10 @@ python -B -m experiments.relation_research.stateless_8bit_study `
 
 ```powershell
 python -B -m experiments.relation_research.verify_stateless_archive --results outputs/mnist_stateless_8bit/results_full
-python -B -m experiments.relation_research.plot_stateless_comparison --stateless outputs/mnist_stateless_8bit/results_full --baselines outputs/mnist_rotating_comparison/results_full
+python -B -m experiments.relation_research.plot_stateless_comparison --stateless outputs/mnist_stateless_8bit/results_full --baselines outputs/mnist_reference_baselines/results_300
 ```
 
 ### 4. 适用范围与证据边界
 
 - **无标签数据适用性**：本协议训练全程不依赖标签，适用于无标签联邦聚类；迁移到非 28×28 图像或表格数据时，只需将五视图 1 像素平移替换为对应模态的轻量扰动/原特征构图，并将未知类别数 $`K`$ 设为原型数。
-- **实验边界**：当前实证仅覆盖 MNIST、单层异宽 MLP、每划分 2 颗种子与同步可靠内存模拟；轮换 `Hetero-SSFL` 采用完整 512×512 核迁移（若改按需 64×64 核块迁移其流量会下降）。不据此宣称统计显著性或真实故障容错验证。
+- **实验边界**：本节原单 8-bit 实验覆盖 MNIST、单层异宽 MLP、每划分 2 颗种子与同步可靠内存模拟；轮换 `Hetero-SSFL` 采用完整 512×512 核迁移（若改按需 64×64 核块迁移其流量会下降）。不据此宣称统计显著性或真实故障容错验证。

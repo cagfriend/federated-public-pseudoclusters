@@ -1,6 +1,6 @@
 # 历史研究索引
 
-最新主发布已升级为[无状态单 8-bit 轮换双方法](METHOD.md)与[300 轮正式归档](../outputs/mnist_stateless_8bit/results_full/)（移除了冗余 4-bit 固定边上传与切主重注册）。此前带 4-bit `ScoreProtocol` 的[旧轮换方法](HISTORICAL_ROTATING_4BIT_METHOD.md)与[五方法 300 轮归档](../outputs/mnist_rotating_comparison/results_full/)继续完整保留作历史对照；[近期四轮优化反证](RECENT_OPTIMIZATION.md)。
+当前主方法是[自适应 KNN 公共共识](ADAPTIVE_KNN_CONSENSUS.md)，已有[四种子 300 轮对照](../outputs/mnist_adaptive_knn/results_300/)。原[单 8-bit 轮换方法](METHOD.md)及其[300 轮报告](../outputs/mnist_stateless_8bit/results_full/)继续提供。带 4-bit 固定边的[历史轮换实现](HISTORICAL_ROTATING_4BIT_METHOD.md)和[固定聚合 Anchored](HISTORICAL_ANCHORED_METHOD.md)保留方法说明与训练入口。
 
 ## 1. 原版 ESD、NormExp 和早期方法
 
@@ -13,26 +13,8 @@
 
 原版 ESD 在两个种子和 IID／Non-IID 四案例平均为 43.83%。与 Anchored 的配对仅使用 Dirichlet α=0.1 下的两个共同种子，原版对应平均 ACC 为 33.23%。
 
-## 2. Lossless 和 Lossless56
+## 2. 历史压缩和排序策略
 
-- `lossless` 保留 112 候选，完整还原原版 uint8 报文。四种子 100 轮通信下降 22.49%，所有评估检查点逐端一致。
-- `lossless56` 只取 56 个轮换候选。四种子第 100 轮通信下降 57.92%，平均 ACC 相对原版增加 0.22 个百分点，最大逐种子损失为 1.58 个百分点。
-- 隔轮交换稠密教师在两个种子的 100 轮平均 ACC 下降 1.32 个百分点。4-bit 新量化的初筛未完整结束，原始已完成轨迹作为探索记录保留。
-
-## 3. 额外通信信号
-
-所有筛选沿用 MNIST 强 Non-IID。下表的差值以各实验同种子 Lossless 为基准。
-
-| 新增信号 | 轮数／种子数 | 平均 ACC 差值（百分点） |
-| --- | ---: | ---: |
-| 共享私有近邻重叠 | 50／4 | −1.27 |
-| 平移后的公共关系 | 50／4 | −0.09 |
-| 居中公共关系 | 50／2 | −0.51 |
-| 均衡公共软伪簇 | 50／2 | −0.21 |
-| 加 64 个反向查询 | 50／4 | −0.74 |
-| 跨端直接投票选正负例 | 100／4 | −0.02 |
-| 本端提出候选、跨端重排 | 100／6 | +0.04 |
-
-重排版的初始四种子 50 轮增加 0.87 个百分点，原四种子 100 轮增加 0.58 个百分点。两新种子 100 轮下降 1.04 个百分点。六种子 100 轮相对同算法本端近邻对照下降 0.50 个百分点。后续 300 轮指定种子 1501、1502 的结果见[正式配对归档](../outputs/mnist_anchored/results_full/)。
-
-[原始运行归档、CSV 与校验](../outputs/mnist_anchored/research/) · [本轮探索代码快照](../experiments/relation_research/history/)
+- `lossless` 使用 112 个候选并无损压缩量化报文，`lossless56` 使用 56 个候选。
+- 近邻排序支持客户端自己选正负例和跨端投票重排两种方式。
+- [历史训练入口](../experiments/relation_research/compression_study.py) · [代码快照](../experiments/relation_research/history/) · [早期优化实现索引](RECENT_OPTIMIZATION.md)

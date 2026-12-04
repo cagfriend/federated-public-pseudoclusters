@@ -1,0 +1,28 @@
+{
+  "runs": {
+    "runs\\1501_iid_consensus_anchor_adaptive.json": "ccc055fb56913b40cce40e8631211bd989f30bcedd885d0687925c273cec0bd6",
+    "runs\\1501_iid_consensus_anchor_knn.json": "474fd1536d73e2a8e3001c7b21b29bbbb2c2a03394d1ad9ef82c30c7928ffcc9",
+    "runs\\1501_dirichlet_0.1_consensus_anchor_adaptive.json": "95eed6774a68aeb09adb57a67163dcfe223bc18036ffa163f2ca945549ad3db1",
+    "runs\\1501_dirichlet_0.1_consensus_anchor_knn.json": "85af7cc272538a7ec155eb73fba267c10dd018a687a27b24c9cd4895e09484d7",
+    "runs\\1502_iid_consensus_anchor_adaptive.json": "0a355013ece702690ae30541e3790e90ecd1e36c6e07e09a4435eb591000302d",
+    "runs\\1502_iid_consensus_anchor_knn.json": "f8c5d95e10442f3566cf651a1456be6ea6d00e74fd19d8656b9774fdadc196af",
+    "runs\\1502_dirichlet_0.1_consensus_anchor_adaptive.json": "82bdec056b3f1a996d60d28c338414d769c36c90c16f75d9de113211ee3b097f",
+    "runs\\1502_dirichlet_0.1_consensus_anchor_knn.json": "0249377944d10985d3b3d982f6506de56bc0a635a7ccefa8cd7a585c47a28ab9",
+    "runs\\1503_iid_consensus_anchor_adaptive.json": "6caf55bd245cbf19b5e93c7cf620de8de71b6071bf662d4110b0fe7986e40fb4",
+    "runs\\1503_iid_consensus_anchor_knn.json": "1bc2af09c9c87ec79caa4dfa5a488662ff709188d4050e2538483da8e63e0235",
+    "runs\\1503_dirichlet_0.1_consensus_anchor_adaptive.json": "eb25cebfd98b1cb23b93ce808128dbf93c468c5d8185cbebbe2ea918c2456ff0",
+    "runs\\1503_dirichlet_0.1_consensus_anchor_knn.json": "362f96b3f40682e8fdd7aee0cc08d45284b3bc2808b57ef66ca28149613687d7",
+    "runs\\1504_iid_consensus_anchor_adaptive.json": "ecc8ad3a49398f1520449aa2eddcddc2a4d475f4797b8d2deaa62a5013fda891",
+    "runs\\1504_iid_consensus_anchor_knn.json": "809bd174702de89f8c26dcbff6533c93f76dc7c5466d12c2b02ffb87e4c96251",
+    "runs\\1504_dirichlet_0.1_consensus_anchor_adaptive.json": "45589b7214deed925000beb02c95283c562c5fdb63a8e96a81c45efe65979b6e",
+    "runs\\1504_dirichlet_0.1_consensus_anchor_knn.json": "8db6e10785ec7aee62e33701d918f4f991b46ee839065712c772d0e667a44ca4"
+  },
+  "reports": {
+    "curves.csv": "c70f4f9216e43a06517c6d7e83189840ffdb36940f6c10e0e05ee729dfa9c949",
+    "clients.csv": "f457e60491fb52931ce0f5efad52ca8a7badf6508dc2a384c2bdc373ddc7798a",
+    "telemetry.csv": "7dbea8a8eb8d57478347493c367761608ff2b3d17c32118af3ca85de61484e4a",
+    "summary.csv": "b8b84325b1c821c4f1e7bb960249bf61691fb52504452c15d8a55515eb883ba1",
+    "aggregate_summary.csv": "f3a40c90083996e8706320bf8c31a4395638ac6dd0470072ce86653437a61f5d",
+    "center_choices.csv": "c11060a4fb55049da2f32f6c081ea4ae499e5ca2ef9ef223501398268f6d573e"
+  }
+}

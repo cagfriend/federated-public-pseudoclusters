@@ -41,4 +41,4 @@
 - [run_provenance.csv](run_provenance.csv) 记录 24 条运行的输入、初始化、训练边采样、最终编码器及原始运行记录的 SHA-256。`manifests/` 列出发布前实验的源文件摘要与依赖版本，本地数据路径已移除。
 - [repository_recheck.csv](repository_recheck.csv) 记录新仓库入口对 seed 1501 两种分区的 50 轮复现。最终权重、门控决定、评估和通信账本与原自适应实验一致。
 - [mnist_permutation.csv](mnist_permutation.csv) 是前期 10 轮编号置换检查。逐端随机重新编号后，固定边目标与解码后的蒸馏目标逐元素一致。
-- [实现与复现命令](../../../docs/ADAPTIVE_KNN_CONSENSUS.md) 说明主入口和实验口径。旧方法的 [300 轮实测归档](../../mnist_stateless_8bit/results_full/) 与本次自适应 50 轮结果分别对应不同训练时长。
+- [实现与复现命令](../../../docs/ADAPTIVE_KNN_CONSENSUS.md) 说明主入口和实验口径。后续四种子 [300 轮自适应与固定 KNN 对照](../results_300/README.md) 已归档，旧单 8-bit 方法另有 [300 轮结果](../../mnist_stateless_8bit/results_full/)。
