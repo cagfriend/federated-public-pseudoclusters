@@ -40,13 +40,13 @@ python -B -m experiments.public_consensus_kmeans.consensus_study --rounds 50 --s
 
 $$
 \begin{aligned}
-P_c(v\mid u) &= \tfrac12\operatorname{Norm}_v\left[\sum_{j\ne c}e^{(s^{\cos}_{j,uv}-1)/0.1}\right]\\
-&\quad + \tfrac12\operatorname{Norm}_v\left[\sum_{j\ne c}e^{(s^{\mathrm{co}}_{j,uv}-1)/0.1}\right].
+P_c(v\mid u) &= \tfrac12\mathrm{Norm}_v\left[\sum_{j\ne c}e^{(s^{\cos}_{j,uv}-1)/0.1}\right]\\
+&\quad + \tfrac12\mathrm{Norm}_v\left[\sum_{j\ne c}e^{(s^{\mathrm{co}}_{j,uv}-1)/0.1}\right].
 \end{aligned}
 $$
 
    - **固定 256 边平均共簇目标（含全部 6 端）**：在确定性固定匹配边 $`E`$ 上直接求 $`\tfrac16\sum_{j=0}^{5}\widehat q_{j,u}^{\top}\widehat q_{j,v}`$，量化为 256 B uint8 向量（`kind=10`，每端每轮 ≤272 B）下发，得到 $`\bar r_{uv}\in[0,1]`$。所有矩阵与向量均逐包选取 DEFLATE 与原始字节中较短者无损传输。
-4. **五视图近邻图**：融合原图与 4 个一像素平移视图特征 $`\bar z=\operatorname{Normalize}\left(0.5z+0.125\sum_a z(T_ax)\right)`$，在 512 图上取 Top-8 邻居，第 $`r`$ 邻居给前向加 $`2(9-r)`$、反向加 $`9-r`$ 得到单端票分 $`V_c(u,v)`$。
+4. **五视图近邻图**：融合原图与 4 个一像素平移视图特征 $`\bar z=\mathrm{Normalize}\left(0.5z+0.125\sum_a z(T_ax)\right)`$，在 512 图上取 Top-8 邻居，第 $`r`$ 邻居给前向加 $`2(9-r)`$、反向加 $`9-r`$ 得到单端票分 $`V_c(u,v)`$。
 5. **公开关系蒸馏（4 步 Adam + EMA）**：256 查询分 4 批、128 抽样固定边分 2 批循环复用 2 遍；每步先以 0.99 更新 EMA 键编码器 $`\widetilde{\theta}_c`$，再以独立 `Adam(enc, lr=1e-3)` 最小化：
 
 $$
@@ -54,15 +54,15 @@ L^{\mathrm{pub}}=L^{\mathrm{edge}}+L^{\mathrm{KD}}+L^{\mathrm{rank}}
 $$
 
 $$
-L^{\mathrm{edge}}=\operatorname{mean}_{(u,v)\in B_E}\left\{\bar r_{uv}(1-z_u^\top z_v)+(1-\bar r_{uv})[z_u^\top z_v-0.5]_+^2\right\}
+L^{\mathrm{edge}}=\mathrm{mean}_{(u,v)\in B_E}\left\{\bar r_{uv}(1-z_u^\top z_v)+(1-\bar r_{uv})[z_u^\top z_v-0.5]_+^2\right\}
 $$
 
 $$
-L^{\mathrm{KD}}=\operatorname{mean}_{u\in B_Q}\operatorname{KL}\left(\widehat P_c(\cdot\mid u)\,\middle\|\,\operatorname{softmax}_v(z_u^\top\widetilde z_v/0.1)\right)
+L^{\mathrm{KD}}=\mathrm{mean}_{u\in B_Q}\mathrm{KL}\left(\widehat P_c(\cdot\mid u)\,\middle\|\,\mathrm{softmax}_v(z_u^\top\widetilde z_v/0.1)\right)
 $$
 
 $$
-L^{\mathrm{rank}}=0.25\,\operatorname{mean}_{u\in B_Q}\left[0.10+z_u^\top\widetilde z_{n_c(u)}-z_u^\top\widetilde z_{p_c(u)}\right]_+
+L^{\mathrm{rank}}=0.25\,\mathrm{mean}_{u\in B_Q}\left[0.10+z_u^\top\widetilde z_{n_c(u)}-z_u^\top\widetilde z_{p_c(u)}\right]_+
 $$
 
 完整温度、量化与通信上界推导见 [详细方法文档](docs/METHOD.md)。

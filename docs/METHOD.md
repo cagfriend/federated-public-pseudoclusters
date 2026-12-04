@@ -19,15 +19,15 @@ h_c(x)=\mathrm{ReLU}(W_cx+b_c),\qquad z_c(x)=\frac{h_c(x)}{\max(\lVert h_c(x)\rV
 $$
 
 $$
-\widehat{x}_c=\sigma(D_ch_c+d_c),\qquad \ell_c=H_c\operatorname{sg}(z_c)+b_c^{\mathrm{head}}
+\widehat{x}_c=\sigma(D_ch_c+d_c),\qquad \ell_c=H_c\mathrm{sg}(z_c)+b_c^{\mathrm{head}}
 $$
 
-其中 $`\operatorname{sg}(\cdot)`$ 表示梯度截断（`detach()`）。无自编码器预训练（`ae_epochs=0`）。第 0 轮在各端初始私有特征上拟合一次 KMeans，所得伪标签 $`y_c^0`$ 全程固定用于监督原生头；EMA 键编码器 $`\widetilde f_c`$ 初始化为在线编码器的深拷贝（仅编码器参数，不求梯度）。
+其中 $`\mathrm{sg}(\cdot)`$ 表示梯度截断（`detach()`）。无自编码器预训练（`ae_epochs=0`）。第 0 轮在各端初始私有特征上拟合一次 KMeans，所得伪标签 $`y_c^0`$ 全程固定用于监督原生头；EMA 键编码器 $`\widetilde f_c`$ 初始化为在线编码器的深拷贝（仅编码器参数，不求梯度）。
 
 每轮开始时，客户端 $`c`$ 按 batch = 64 遍历本地私有数据 1 个 epoch，最小化：
 
 $$
-L_c^{\mathrm{priv}}=\operatorname{MSE}(\widehat{x}_c,x)+\operatorname{CE}(\ell_c,y_c^0)
+L_c^{\mathrm{priv}}=\mathrm{MSE}(\widehat{x}_c,x)+\mathrm{CE}(\ell_c,y_c^0)
 $$
 
 重建损失由 `Adam(encoder + decoder, lr = 1e-3)` 优化，原生头由 `SGD(head, lr = 0.1)` 优化。因头部输入已截断梯度，原生头不影响编码器表征。
@@ -37,7 +37,7 @@ $$
 预置由共享种子确定的 256 条固定公共匹配边 $`E`$（`make_matching(512, seed)`，与轮换候选图同属确定性共享调度，无需建链或切主重注册）。每 5 轮（$`t\equiv1\pmod{5}`$）在当前私有特征上重拟合 KMeans 中心 $`\{\mu_{c,k}\}_{k=1}^{10}`$ 与温度 $`\tau_c`$，其余轮次复用中心与温度：
 
 $$
-\tau_c=\max\left(\frac{\operatorname{median}_{x\in X_c^{\mathrm{priv}}}[d_2(x)-d_1(x)]}{\log 4},\,10^{-8}\right)
+\tau_c=\max\left(\frac{\mathrm{median}_{x\in X_c^{\mathrm{priv}}}[d_2(x)-d_1(x)]}{\log 4},\,10^{-8}\right)
 $$
 
 $$
@@ -49,11 +49,11 @@ $$
 **非聚合端（$`c\ne a_t`$）每轮仅上传一次 8-bit 软归属矩阵与 8-bit 余弦矩阵**（彻底移除原 4-bit `ScoreProtocol` 上行）：
 
 $$
-b_{c,uv}^{\cos}=\operatorname{round}\left[127.5\bigl(\operatorname{clip}(z_{c,u}^{\top}z_{c,v},-1,1)+1\bigr)\right],\qquad b_c^{\cos}\in\{0,\ldots,255\}^{256\times112}
+b_{c,uv}^{\cos}=\mathrm{round}\left[127.5\bigl(\mathrm{clip}(z_{c,u}^{\top}z_{c,v},-1,1)+1\bigr)\right],\qquad b_c^{\cos}\in\{0,\ldots,255\}^{256\times112}
 $$
 
 $$
-b_{c,u,k}^{q}=\operatorname{round}(255\,q_{c,u,k}),\qquad b_c^{q}\in\{0,\ldots,255\}^{512\times10}
+b_{c,u,k}^{q}=\mathrm{round}(255\,q_{c,u,k}),\qquad b_c^{q}\in\{0,\ldots,255\}^{512\times10}
 $$
 
 临时聚合节点 $`a_t`$ 解码全部 6 端（含自身）的余弦分数 $`s_{j,uv}^{\cos}=b_{j,uv}^{\cos}/127.5-1`$ 与行归一化软归属 $`\widehat q_j`$（全零行回退均匀分布），**从同一份 8-bit 软归属同时派生两类监督目标**：
@@ -76,7 +76,7 @@ $$
 2. **固定 256 边线性平均共簇目标（包含全部 6 端）**：聚合者直接在已收到的 6 份 $`\widehat q_j`$ 上计算固定边内积并求均值，量化为 256 字节 uint8 向量（报文类型 `kind=10`，每端每轮 ≤272 B）下发：
 
 $$
-b_{uv}^{\mathrm{edge}}=\operatorname{round}\left(255\cdot\tfrac16\sum_{j=0}^{5}\widehat q_{j,u}^{\top}\widehat q_{j,v}\right),\qquad \bar r_{uv}=\frac{b_{uv}^{\mathrm{edge}}}{255}
+b_{uv}^{\mathrm{edge}}=\mathrm{round}\left(255\cdot\tfrac16\sum_{j=0}^{5}\widehat q_{j,u}^{\top}\widehat q_{j,v}\right),\qquad \bar r_{uv}=\frac{b_{uv}^{\mathrm{edge}}}{255}
 $$
 
 聚合者自身也使用同一量化值 $`b_{uv}^{\mathrm{edge}}/255`$，确保切换聚合节点时所有客户端收到逐 bit 一致的数值目标。所有 uint8 与 uint16 报文均经 16 B 报文头封装，逐包选择 DEFLATE 压缩与原始字节中较短者传输（无损还原量化值）。
@@ -86,7 +86,7 @@ $$
 每端融合原图与上、下、左、右一像素零填充平移视图的编码特征：
 
 $$
-\bar z_{c,u}=\operatorname{Normalize}\left(0.5\,z_c(x_u)+0.125\sum_{a\in\{\mathrm{up},\mathrm{down},\mathrm{left},\mathrm{right}\}}z_c(T_a(x_u))\right)
+\bar z_{c,u}=\mathrm{Normalize}\left(0.5\,z_c(x_u)+0.125\sum_{a\in\{\mathrm{up},\mathrm{down},\mathrm{left},\mathrm{right}\}}z_c(T_a(x_u))\right)
 $$
 
 在全 512 张公共图上按 $`\bar z_{c,u}^{\top}\bar z_{c,v}`$ 降序取 Top-8 邻居 $`G_c(u,r)`$（排除自身，稳定排序），定义单端票分（自边置禁选哨兵）：
@@ -99,7 +99,7 @@ $$
 
 ### 差异 A：`anchored_stateless`（跨端近邻重排档）
 
-五个非聚合端额外上传 `512×8` 小端 uint16 近邻编号（`kind=8`，≤8,208 B/端）。聚合者为学生 $`c`$ 取本端前三提案 $`\Pi_c(u)=\operatorname{Top3}_v V_c(u,v)`$，构建综合票分：
+五个非聚合端额外上传 `512×8` 小端 uint16 近邻编号（`kind=8`，≤8,208 B/端）。聚合者为学生 $`c`$ 取本端前三提案 $`\Pi_c(u)=\mathrm{Top3}_v V_c(u,v)`$，构建综合票分：
 
 $$
 S_c(u,v)=V_c(u,v)+\tfrac15\sum_{j\ne c}V_j(u,v)
@@ -136,15 +136,15 @@ L_c^{\mathrm{pub}}=L_c^{\mathrm{edge}}+L_c^{\mathrm{KD}}+L_c^{\mathrm{rank}}
 $$
 
 $$
-L_c^{\mathrm{edge}}=\operatorname{mean}_{(u,v)\in B_E}\left[\bar r_{uv}(1-z_u^{\top}z_v)+(1-\bar r_{uv})[z_u^{\top}z_v-0.5]_+^2\right]
+L_c^{\mathrm{edge}}=\mathrm{mean}_{(u,v)\in B_E}\left[\bar r_{uv}(1-z_u^{\top}z_v)+(1-\bar r_{uv})[z_u^{\top}z_v-0.5]_+^2\right]
 $$
 
 $$
-L_c^{\mathrm{KD}}=\frac{1}{\lvert B_Q\rvert}\sum_{u\in B_Q}\operatorname{KL}\left(\widehat P_c(\cdot\mid u)\,\middle\|\,\operatorname{softmax}_v(z_u^{\top}\widetilde z_v/0.1)\right)
+L_c^{\mathrm{KD}}=\frac{1}{\lvert B_Q\rvert}\sum_{u\in B_Q}\mathrm{KL}\left(\widehat P_c(\cdot\mid u)\,\middle\|\,\mathrm{softmax}_v(z_u^{\top}\widetilde z_v/0.1)\right)
 $$
 
 $$
-L_c^{\mathrm{rank}}=0.25\,\operatorname{mean}_{u\in B_Q}\left[0.10+z_u^{\top}\widetilde z_{n_c(u)}-z_u^{\top}\widetilde z_{p_c(u)}\right]_+
+L_c^{\mathrm{rank}}=0.25\,\mathrm{mean}_{u\in B_Q}\left[0.10+z_u^{\top}\widetilde z_{n_c(u)}-z_u^{\top}\widetilde z_{p_c(u)}\right]_+
 $$
 
 ## 7. 无状态临时聚合节点轮换与通信上界
