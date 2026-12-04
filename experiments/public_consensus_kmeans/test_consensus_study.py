@@ -1,0 +1,152 @@
+"""Unit and invariant checks for Method 1 (public-consensus anchored cluster reset)."""
+import os
+
+os.environ.setdefault('LOKY_MAX_CPU_COUNT', '1')
+import sys
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
+
+import numpy as np
+import torch
+
+from experiments.public_consensus_kmeans import consensus_study as cs  # noqa: E402
+from experiments.external_pilot.prepare import read  # noqa: E402
+from experiments.mnist_cold_start.run import config as cold_config  # noqa: E402
+from experiments.mnist_external_comparison.data import load_images, prepare  # noqa: E402
+from experiments.mnist_trainable_relations.engine import Client  # noqa: E402
+from experiments.public_scaling.certification import make_matching  # noqa: E402
+from experiments.relation_research.pair_graph_teacher import PairGraphTeacher  # noqa: E402
+from experiments.relation_research.rotating_transport import Ledger  # noqa: E402
+
+
+def test_balanced_spectral_and_knn_bridge():
+    rng = np.random.default_rng(7)
+    n, k = 100, 5
+    true = np.repeat(np.arange(k), n // k)
+    latent = np.eye(k)[true] + 0.1 * rng.normal(size=(n, k))
+    latent /= np.linalg.norm(latent, axis=1, keepdims=True)
+    cos = latent @ latent.T
+    np.fill_diagonal(cos, -np.inf)
+    g1 = np.argsort(-cos, axis=1)[:, :8]
+    g2 = np.argsort(-cos, axis=1)[:, :8]
+    graph = cs.knn_consensus_graph(PairGraphTeacher(), [g1, g2])
+    assert np.allclose(graph, graph.T)
+    assert np.all(np.diag(graph) == 0.0)
+    assert np.all(graph[np.triu_indices(n, 1)] > 0.0)
+    labels = cs.balanced_spectral(graph, k, seed=1501)
+    counts = np.bincount(labels, minlength=k)
+    assert counts.min() == counts.max() == n // k
+    assert cs.cluster_scores(true, labels, k)['acc'] >= 0.95
+
+
+def test_anchored_em_preserves_unseen_classes_across_hetero_widths():
+    cfg = dict(cold_config(1501, True), public_encoder_lr=.1)
+    dataset = load_images(cs.DEFAULT_DATA, False, True)
+    models, inputs, _, _ = prepare(cfg, 'dirichlet_0.1', dataset)
+    # Client 0 (width=32) and Client 3 (width=64) live in different feature dimensions.
+    public = inputs['public']
+    rng = np.random.default_rng(42)
+    y_pub = rng.integers(0, cfg['classes'], size=len(public), endpoint=False)
+    for k in range(cfg['classes']):
+        if (y_pub == k).sum() == 0:
+            y_pub[k] = k
+
+    for idx in (0, 3):
+        c = Client(models[idx], inputs['private'][idx], cfg, idx)
+        z_pub = c.model.encode(public).detach().double().numpy()
+        # Private pool only occupies cluster 0's anchor neighborhood; missing classes 1..9 must stay anchored.
+        priv_anchor_only = public[np.where(y_pub == 0)[0][:8]]
+        centers, temp = cs.fit_consensus_anchored_clusters(
+            c, priv_anchor_only, public, y_pub, anchor_weight=1.0, em_steps=5,
+        )
+        assert centers.shape == (cfg['classes'], models[idx].encoder.width)
+        assert temp >= 1e-8 and np.isfinite(temp)
+        pub_c9 = z_pub[y_pub == 9].mean(axis=0)
+        # Missing cluster 9 should remain virtually identical to its public semantic centroid.
+        assert np.linalg.norm(centers[9] - pub_c9) < 0.25
+
+
+def test_wire_roundtrip_and_ledger_balance():
+    ledger = Ledger(period=10, rotating=True)
+    ledger.begin(1)
+    wire = cs.ExtendedStatelessWire(ledger)
+    triu = np.arange(512 * 511 // 2, dtype=np.uint8).reshape(1, -1)
+    decoded_triu, _ = wire(triu, 1, 1, 12)
+    assert np.array_equal(decoded_triu, triu)
+    labels = (np.arange(512, dtype=np.uint8) % 10).reshape(1, -1)
+    decoded_labels, _ = wire(labels, 1, 1, 11)
+    assert np.array_equal(decoded_labels, labels)
+    # Ledger node_rows enforces sum(tx + rx) == 2 * total_bytes internally.
+    rows = ledger.node_rows()
+    assert len(rows) == 12
+
+
+def test_smoke_end_to_end(tmp_path=None):
+    out = (cs.RESULTS_DIR / 'unit_smoke_tmp').resolve() if tmp_path is None else Path(tmp_path)
+    if out.exists():
+        import shutil
+        shutil.rmtree(out)
+    old_argv = sys.argv
+    sys.argv = [
+        'consensus_study.py',
+        '--synthetic',
+        '--rounds', '5',
+        '--jobs', '1',
+        '--seeds', '1501',
+        '--partitions', 'dirichlet_0.1',
+        '--methods', 'anchored_stateless,consensus_anchor_knn,consensus_anchor_cos',
+        '--output', str(out),
+    ]
+    try:
+        cs.main()
+    finally:
+        sys.argv = old_argv
+    comp = read(out / 'completed.json')
+    assert len(comp['runs']) == 3
+    paired = (out / 'paired_vs_baseline.csv').read_text(encoding='utf-8')
+    assert 'consensus_anchor_knn' in paired and 'consensus_anchor_cos' in paired
+
+
+def test_coverage_distance_preserves_cluster_permutations():
+    public = np.array([[1., 0.], [1., 0.], [0., 1.], [0., 1.]])
+    labels = np.array([0, 0, 1, 1])
+    assert cs.coverage_distance(public, public, labels, 2) == 0.0
+    assert cs.coverage_distance(public[:2], public, labels, 2) == 0.5
+    assert cs.coverage_distance(public[:2], public, 1 - labels, 2) == 0.5
+
+
+def test_knn_300_round_communication_bound():
+    assert cs.stateless_baseline_upper_bound(300, 10) == 108_077_696
+    assert cs.knn_consensus_upper_bound(300, 10, 5, 512) == 108_236_096
+
+
+def test_adaptive_all_consensus_matches_fixed_knn():
+    seed = 1501
+    partition = 'dirichlet_0.1'
+    cfg = dict(cold_config(seed, True), public_encoder_lr=.1, rounds=2, max_bytes=120_000_000)
+    dataset = load_images(cs.DEFAULT_DATA, False, True)
+    models, inputs, assessment, provenance = prepare(cfg, partition, dataset)
+    truth = dataset[1][provenance['ids']['public']].numpy()
+    edges = make_matching(cfg['public_size'], seed)
+    fixed = cs.train_case('consensus_anchor_knn', seed, partition, cfg, models, inputs,
+                          assessment, edges, Ledger(10, True), truth, anchor_weight=.25)
+    adaptive = cs.train_case(cs.ADAPTIVE_METHOD, seed, partition, cfg, models, inputs,
+                             assessment, edges, Ledger(10, True), truth, anchor_weight=.25,
+                             coverage_threshold=0.0)
+    assert fixed['final_encoder'] == adaptive['final_encoder']
+    assert fixed['traffic'] == adaptive['traffic']
+    assert len(adaptive['center_choices']) == len(models)
+    assert all(row['center_source'] == 'consensus' for row in adaptive['center_choices'])
+
+
+if __name__ == '__main__':
+    test_balanced_spectral_and_knn_bridge()
+    test_anchored_em_preserves_unseen_classes_across_hetero_widths()
+    test_wire_roundtrip_and_ledger_balance()
+    with TemporaryDirectory() as directory:
+        test_smoke_end_to_end(Path(directory) / 'smoke')
+    test_coverage_distance_preserves_cluster_permutations()
+    test_knn_300_round_communication_bound()
+    test_adaptive_all_consensus_matches_fixed_knn()
+    print('All unit and smoke checks passed.', flush=True)

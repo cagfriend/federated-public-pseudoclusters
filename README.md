@@ -2,7 +2,23 @@
 
 本仓库研究**数据/容量异构、同族不同宽度模型（128 / 256）**在共享无标签公共库下，如何在**无中心服务器、临时轮换聚合节点**且每条 300 轮轨迹严格 `< 120 MB` 应用层预算内完成联邦无监督聚类，大幅降低网络总字节与单节点通信峰值。
 
-当前主协议为 **无状态单 8-bit 轮换关系蒸馏**（入口 [stateless_8bit_study.py](experiments/relation_research/stateless_8bit_study.py)）：客户端每轮**只上传一次** `512×10` 8-bit 软归属矩阵，彻底移除早期冗余的 4-bit `ScoreProtocol` 固定边上传与切主重建链开销，由当轮临时聚合节点直接从同一份 8-bit 软归属同时派生双通道 ESD 教师和 256 边目标，实现 **0 状态迁移、0 重建链** 的纯无状态轮换，并保留两个互补档位：
+## 当前主方法
+
+**自适应 KNN 公共共识（`consensus_anchor_adaptive`）** 在单 8-bit 轮换关系蒸馏上复用各端原有的公共 Top-8 邻居图。每五轮由临时聚合者做一次公共谱划分，各客户端根据无标签的公共与私有簇覆盖差异，选择私有 KMeans 或公共锚定中心。默认门控阈值和公共样本权重均为 0.25。
+
+MNIST 的四种子 50 轮配对实验中，自适应版的 IID 平均 ACC 为 **51.88%**，与私有 KMeans 基线相同。强 Non-IID 的平均 ACC 从 **33.56%** 提升到 **36.62%**，最差端从 **27.71%** 提升到 **29.61%**。相较固定 KNN 共识，自适应版的强 Non-IID 均值低 0.18 个百分点，最差端高 0.95 个百分点。新增共识上行是 **0 B**，50 轮实际新增下行约 **14 KB**。默认 300 轮配置的应用层通信上界为 **108.24 MB**。
+
+~~~powershell
+python -B -m experiments.public_consensus_kmeans.consensus_study --rounds 50 --seeds 1501,1502,1503,1504 --data-dir ./data --output results/adaptive_knn_50
+~~~
+
+[主方法实现与设计动机](docs/ADAPTIVE_KNN_CONSENSUS.md) · [50 轮配对结果与消融](outputs/mnist_adaptive_knn/results_50/README.md) · [实验代码](experiments/public_consensus_kmeans/consensus_study.py)
+
+---
+
+## 原单 8-bit 轮换方法与 300 轮归档
+
+原单 8-bit 协议为 **无状态单 8-bit 轮换关系蒸馏**（入口 [stateless_8bit_study.py](experiments/relation_research/stateless_8bit_study.py)）：客户端每轮**只上传一次** `512×10` 8-bit 软归属矩阵，彻底移除早期冗余的 4-bit `ScoreProtocol` 固定边上传与切主重建链开销，由当轮临时聚合节点直接从同一份 8-bit 软归属同时派生双通道 ESD 教师和 256 边目标，实现 **0 状态迁移、0 重建链** 的纯无状态轮换，并保留两个互补档位：
 
 - **`anchored_stateless`（跨端近邻重排档）**：由对端在每端 Top-3 提案内重排正例；IID 精度高（54.53%），300 轮网络总流量 **77.79–79.81 MB**（累计单端峰值 **26.03–26.72 MB**）。
 - **`pairgraph_local_stateless`（本端排序档）**：保留跨端双通道 ESD 教师与固定边目标，仅本地产生排序正负例；300 轮网络总流量降至 **67.87–70.43 MB**（累计单端峰值 **22.75–23.60 MB**），在 IID（54.01%）和强 Non-IID 最差端（29.33%）均保持竞争力。
