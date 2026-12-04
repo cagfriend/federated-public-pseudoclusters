@@ -31,33 +31,38 @@ python -B -m experiments.public_consensus_kmeans.consensus_study --rounds 50 --s
 
 ## 一、共用实验设定与每轮流程
 
-场景：6 个 CPU 客户端，编码器宽度 `[128, 128, 128, 256, 256, 256]`，私有容量 `[250, 500, 750, 250, 500, 750]`；共享 512 张无标签公共 MNIST、测试 2,000 张、10 簇；种子 `1501, 1502`，覆盖 IID 与容量约束 Dirichlet $`alpha=0.1`$。灰度图展平为 784 维并除以 255，无 AE 预训练。**训练全程不使用标签**，标签仅用于构造对照划分与事后评估。
+场景：6 个 CPU 客户端，编码器宽度 `[128, 128, 128, 256, 256, 256]`，私有容量 `[250, 500, 750, 250, 500, 750]`；共享 512 张无标签公共 MNIST、测试 2,000 张、10 簇；种子 `1501, 1502`，覆盖 IID 与容量约束 Dirichlet $`\alpha=0.1`$。灰度图展平为 784 维并除以 255，无 AE 预训练。**训练全程不使用标签**，标签仅用于构造对照划分与事后评估。
 
-1. **无状态轮换聚合者**：$`a_t = lfloor(t-1)/10floor mod 6`$。300 轮中每端轮流聚合 50 轮、共 29 次切主；因无跨轮协议状态，切主 0 状态迁移、0 重建链，仅计入切主通知与 8 B ACK（29 次共 11,990 B）。
-2. **私有本地训练**：在线编码器 $`h=mathrm{ReLU}(W_c x+b_c), z=h/max(|h|_2,10^{-12})`$，线性解码器 $`widehat x=sigma(D_c h+d_c)`$。每轮按 batch = 64 遍历 1 个私有 epoch，以 `Adam(enc+dec, lr=1e-3)` 最小化重建 MSE；原生线性头以 `SGD(0.1)` 拟合固定的初始私有 KMeans 伪标签且输入 `detach()`，不向编码器回传梯度。
-3. **单次 8-bit 上传与双目标派生**：每 5 轮在私有特征上刷新 KMeans 中心与温度 $`	au_c`$，算公共软归属 $`q_{c,u}`$。每轮轮换 256 查询 × 112 候选（28,672 关系），非聚合端**仅上传一次** 8-bit 余弦矩阵（`256×112`）与 8-bit 软归属矩阵（`512×10`）。聚合者解码后由**同一份软归属**同时派生：
-   - **稠密双通道 ESD 教师（排除学生自身，$`	au=0.1`$）**：先指数、再跨其余 5 端平均、再行归一化、最后两通道等权混合，量化为 8-bit（`256×112`）下发：
+1. **无状态轮换聚合者**：$`a_t=\left\lfloor \frac{t-1}{10}\right\rfloor \bmod 6`$。300 轮中每端轮流聚合 50 轮、共 29 次切主；因无跨轮协议状态，切主 0 状态迁移、0 重建链，仅计入切主通知与 8 B ACK（29 次共 11,990 B）。
+2. **私有本地训练**：在线编码器 $`h=\mathrm{ReLU}(W_cx+b_c),\quad z=h/\max(\lVert h\rVert_2,10^{-12})`$，线性解码器 $`\widehat{x}=\sigma(D_ch+d_c)`$。每轮按 batch = 64 遍历 1 个私有 epoch，以 `Adam(enc+dec, lr=1e-3)` 最小化重建 MSE；原生线性头以 `SGD(0.1)` 拟合固定的初始私有 KMeans 伪标签且输入 `detach()`，不向编码器回传梯度。
+3. **单次 8-bit 上传与双目标派生**：每 5 轮在私有特征上刷新 KMeans 中心与温度 $`\tau_c`$，算公共软归属 $`q_{c,u}`$。每轮轮换 256 查询 × 112 候选（28,672 关系），非聚合端**仅上传一次** 8-bit 余弦矩阵（`256×112`）与 8-bit 软归属矩阵（`512×10`）。聚合者解码后由**同一份软归属**同时派生：
+   - **稠密双通道 ESD 教师（排除学生自身，$`\tau=0.1`$）**：先指数、再跨其余 5 端平均、再行归一化、最后两通道等权混合，量化为 8-bit（`256×112`）下发：
 
 $$
-egin{aligned}
-P_c(vmid u) &= rac12mathrm{Norm}_vleft[sum_{j
-e c}e^{(s^{cos}_{j,uv}-1)/0.1}ight] \
-&quad + rac12mathrm{Norm}_vleft[sum_{j
-e c}e^{(s^{mathrm{co}}_{j,uv}-1)/0.1}ight].
-end{aligned}
+\begin{aligned}
+P_c(v\mid u) &= \tfrac12\operatorname{Norm}_v\left[\sum_{j\ne c}e^{(s^{\cos}_{j,uv}-1)/0.1}\right]\\
+&\quad + \tfrac12\operatorname{Norm}_v\left[\sum_{j\ne c}e^{(s^{\mathrm{co}}_{j,uv}-1)/0.1}\right].
+\end{aligned}
 $$
 
-   - **固定 256 边平均共簇目标（含全部 6 端）**：在确定性固定匹配边 $`E`$ 上直接求 $`rac16sum_{j=0}^{5}widehat q_{j,u}^{	op}widehat q_{j,v}`$，量化为 256 B uint8 向量（`kind=10`，每端每轮 ≤272 B）下发，得到 $`ar r_{uv}in[0,1]`$。所有矩阵与向量均逐包选取 DEFLATE 与原始字节中较短者无损传输。
-4. **五视图近邻图**：融合原图与 4 个一像素平移视图特征 $`ar z=mathrm{Normalize}(0.5z+0.125sum_a z(T_a x))`$，在 512 图上取 Top-8 邻居，第 $`r`$ 邻居给前向加 $`2(9-r)`$、反向加 $`9-r`$ 得到单端票分 $`V_c(u,v)`$。
-5. **公开关系蒸馏（4 步 Adam + EMA）**：256 查询分 4 批、128 抽样固定边分 2 批循环复用 2 遍；每步先以 0.99 更新 EMA 键编码器 $`widetilde	heta_c`$，再以独立 `Adam(enc, lr=1e-3)` 最小化：
+   - **固定 256 边平均共簇目标（含全部 6 端）**：在确定性固定匹配边 $`E`$ 上直接求 $`\tfrac16\sum_{j=0}^{5}\widehat q_{j,u}^{\top}\widehat q_{j,v}`$，量化为 256 B uint8 向量（`kind=10`，每端每轮 ≤272 B）下发，得到 $`\bar r_{uv}\in[0,1]`$。所有矩阵与向量均逐包选取 DEFLATE 与原始字节中较短者无损传输。
+4. **五视图近邻图**：融合原图与 4 个一像素平移视图特征 $`\bar z=\operatorname{Normalize}\left(0.5z+0.125\sum_a z(T_ax)\right)`$，在 512 图上取 Top-8 邻居，第 $`r`$ 邻居给前向加 $`2(9-r)`$、反向加 $`9-r`$ 得到单端票分 $`V_c(u,v)`$。
+5. **公开关系蒸馏（4 步 Adam + EMA）**：256 查询分 4 批、128 抽样固定边分 2 批循环复用 2 遍；每步先以 0.99 更新 EMA 键编码器 $`\widetilde{\theta}_c`$，再以独立 `Adam(enc, lr=1e-3)` 最小化：
 
-$$L^{mathrm{pub}}=L^{mathrm{edge}}+L^{mathrm{KD}}+L^{mathrm{rank}},$$
+$$
+L^{\mathrm{pub}}=L^{\mathrm{edge}}+L^{\mathrm{KD}}+L^{\mathrm{rank}}
+$$
 
-$$L^{mathrm{edge}}=mathrm{mean}_{(u,v)in B_E}igl{ar r_{uv}(1-z_u^	op z_v)+(1-ar r_{uv})[z_u^	op z_v-0.5]_+^2igr},$$
+$$
+L^{\mathrm{edge}}=\operatorname{mean}_{(u,v)\in B_E}\left\{\bar r_{uv}(1-z_u^\top z_v)+(1-\bar r_{uv})[z_u^\top z_v-0.5]_+^2\right\}
+$$
 
-$$L^{mathrm{KD}}=mathrm{mean}_{uin B_Q},mathrm{KL}igl(widehat P_c(cdotmid u),|,mathrm{softmax}_v(z_u^	opwidetilde z_v/0.1)igr),$$
+$$
+L^{\mathrm{KD}}=\operatorname{mean}_{u\in B_Q}\operatorname{KL}\left(\widehat P_c(\cdot\mid u)\,\middle\|\,\operatorname{softmax}_v(z_u^\top\widetilde z_v/0.1)\right)
+$$
 
-$$L^{mathrm{rank}}=0.25,mathrm{mean}_{uin B_Q}igl[0.10+z_u^	opwidetilde z_{n_c(u)}-z_u^	opwidetilde z_{p_c(u)}igr]_+.
+$$
+L^{\mathrm{rank}}=0.25\,\operatorname{mean}_{u\in B_Q}\left[0.10+z_u^\top\widetilde z_{n_c(u)}-z_u^\top\widetilde z_{p_c(u)}\right]_+
 $$
 
 完整温度、量化与通信上界推导见 [详细方法文档](docs/METHOD.md)。
@@ -66,17 +71,13 @@ $$
 
 ## 二、两档差异：跨端近邻重排 vs 本端排序
 
-记本端票分 $`V_c(u,v)`$、当轮 112 候选集 $`C_t(u)`$、本端前三提案 $`Pi_c(u)`$：
+记本端票分 $`V_c(u,v)`$、当轮 112 候选集 $`C_t(u)`$、本端前三提案 $`\Pi_c(u)`$：
 
 | 项目 | `anchored_stateless`（跨端重排） | `pairgraph_local_stateless`（本端排序） |
 | --- | --- | --- |
-| 综合票分 | $`S_c = V_c + rac15sum_{j
-e c} V_j`$ | 仅用 $`V_c`$ |
-| 正例 $`p_c(u)`$ | $`argmax_{vinPi_c(u)} S_c(u,v)`$ | $`argmax_{v
-e u} V_c(u,v)`$ |
-| 负例 $`n_c(u)`$ | $`argmin_{vin C_t(u), v
-e p_c} S_c(u,v)`$ | $`argmin_{vin C_t(u), v
-e p_c} V_c(u,v)`$ |
+| 综合票分 | $`S_c=V_c+\tfrac15\sum_{j\ne c}V_j`$ | 仅用 $`V_c`$ |
+| 正例 $`p_c(u)`$ | $`\arg\max_{v\in\Pi_c(u)}S_c(u,v)`$ | $`\arg\max_{v\ne u}V_c(u,v)`$ |
+| 负例 $`n_c(u)`$ | $`\arg\min_{v\in C_t(u),\,v\ne p_c(u)}S_c(u,v)`$ | $`\arg\min_{v\in C_t(u),\,v\ne p_c(u)}V_c(u,v)`$ |
 | 额外报文 | 五非聚合端各上行 `512×8` uint16、下行 `256×2` uint16 | **0 字节** |
 | 300 轮严格上界 | `108,077,696 B`（108.08 MB < 120 MB） | `94,205,696 B`（94.21 MB < 120 MB） |
 
@@ -86,7 +87,7 @@ e p_c} V_c(u,v)`$ |
 
 所有方法在同一案例下使用严格一致的输入数据、初始编码器与私有特征 KMeans 评估（1 MB = 1,000,000 B；累计峰值先逐轨迹取节点最大收发量，再对两颗种子取平均）。
 
-### 1. 强 Non-IID（Dirichlet $`alpha=0.1`$）
+### 1. 强 Non-IID（Dirichlet $`\alpha=0.1`$）
 
 | 方法 | 平均 ACC | 平均最差端 ACC | 网络总 MB | 单端累计峰值 MB | 单端单轮峰值 KB |
 | --- | ---: | ---: | ---: | ---: | ---: |
