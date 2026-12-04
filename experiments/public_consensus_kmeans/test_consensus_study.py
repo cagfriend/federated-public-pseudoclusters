@@ -82,8 +82,8 @@ def test_wire_roundtrip_and_ledger_balance():
     assert len(rows) == 12
 
 
-def test_smoke_end_to_end(tmp_path=None):
-    out = (cs.RESULTS_DIR / 'unit_smoke_tmp').resolve() if tmp_path is None else Path(tmp_path)
+def test_smoke_end_to_end(tmp_path):
+    out = Path(tmp_path)
     if out.exists():
         import shutil
         shutil.rmtree(out)
@@ -140,6 +140,61 @@ def test_adaptive_all_consensus_matches_fixed_knn():
     assert all(row['center_source'] == 'consensus' for row in adaptive['center_choices'])
 
 
+def test_loo_mutual_knn_and_njw_spectral_poisoned_client():
+    rng = np.random.default_rng(7)
+    n, k = 100, 5
+    true = np.repeat(np.arange(k), n // k)
+    latent = np.eye(k)[true] + 0.1 * rng.normal(size=(n, k))
+    latent /= np.linalg.norm(latent, axis=1, keepdims=True)
+    cos = latent @ latent.T
+    np.fill_diagonal(cos, -np.inf)
+    clean_g = np.argsort(-cos, axis=1)[:, :8]
+    poisoned = rng.integers(0, n, size=(n, 8))
+
+    graph = cs.loo_mutual_knn_consensus_graph([clean_g, clean_g, clean_g, poisoned])
+    assert np.allclose(graph, graph.T)
+    assert np.all(np.diag(graph) == 0.0)
+    assert np.all(graph[np.triu_indices(n, 1)] > 0.0)
+
+    labels = cs.balanced_spectral(graph, k, seed=1501, row_norm=True)
+    counts = np.bincount(labels, minlength=k)
+    assert counts.min() == counts.max() == n // k
+    assert cs.cluster_scores(true, labels, k)['acc'] >= 0.95
+
+
+def test_adaptive_v2_rotation_invariance_and_zero_uplink():
+    seed = 1502
+    partition = 'dirichlet_0.1'
+    cfg = dict(cold_config(seed, True), public_encoder_lr=.1, rounds=6, max_bytes=120_000_000)
+    dataset = load_images(cs.DEFAULT_DATA, False, True)
+    models, inputs, assessment, provenance = prepare(cfg, partition, dataset)
+    truth = dataset[1][provenance['ids']['public']].numpy()
+    edges = make_matching(cfg['public_size'], seed)
+
+    l_fixed = Ledger(1, False)
+    r_fixed = cs.train_case(
+        cs.ADAPTIVE_V2_METHOD, seed, partition, cfg, models, inputs, assessment,
+        edges, l_fixed, truth, anchor_weight=.25, global_period=5, coverage_threshold=.25,
+    )
+    l_rot = Ledger(1, True)
+    r_rot = cs.train_case(
+        cs.ADAPTIVE_V2_METHOD, seed, partition, cfg, models, inputs, assessment,
+        edges, l_rot, truth, anchor_weight=.25, global_period=5, coverage_threshold=.25,
+    )
+    assert r_fixed['initial'] == r_rot['initial']
+    assert r_fixed['final_encoder'] == r_rot['final_encoder']
+    assert [e['clients'] for e in r_fixed['evaluations']] == [e['clients'] for e in r_rot['evaluations']]
+    assert [r['schedule'] for r in r_fixed['rows']] == [r['schedule'] for r in r_rot['rows']]
+
+    kinds = {e['kind'] for e in l_rot.events}
+    assert 'fixed_up' not in kinds and 'fixed_down' not in kinds
+    assert 'migration_up' not in kinds and 'consensus_up' not in kinds
+    assert 'consensus_down' in kinds
+    assert len(l_rot.switches) == 5
+    final_nodes = l_rot.node_rows()[-6:]
+    assert sum(n['cumulative_total_bytes'] for n in final_nodes) == 2 * l_rot.snapshot()['total_bytes']
+
+
 if __name__ == '__main__':
     test_balanced_spectral_and_knn_bridge()
     test_anchored_em_preserves_unseen_classes_across_hetero_widths()
@@ -149,4 +204,6 @@ if __name__ == '__main__':
     test_coverage_distance_preserves_cluster_permutations()
     test_knn_300_round_communication_bound()
     test_adaptive_all_consensus_matches_fixed_knn()
+    test_loo_mutual_knn_and_njw_spectral_poisoned_client()
+    test_adaptive_v2_rotation_invariance_and_zero_uplink()
     print('All unit and smoke checks passed.', flush=True)

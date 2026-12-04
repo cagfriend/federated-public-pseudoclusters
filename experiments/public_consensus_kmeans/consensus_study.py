@@ -1,18 +1,15 @@
-"""Adaptive public k-NN consensus and paired MNIST controls.
+"""Adaptive public k-NN consensus (v2 primary) and paired MNIST controls.
 
-Run consensus_anchor_adaptive by default. It selects private KMeans or a public
-anchor independently at each client and center refresh. The available controls use
-the same initial models, data partitions, and communication schedules:
-  - anchored_stateless: original stateless 8-bit rotating method (independent private KMeans every 5 rounds).
-  - consensus_anchor_knn: Method 1 using already-uploaded PairGraph 512x8 neighbor graphs (0 extra uplink bytes).
-  - consensus_anchor_cos: Method 1 using periodic compressed 512x512 public cosine geometry at global reset rounds.
-
-In both Method 1 variants, the coordinator computes ONE shared semantic partition y_pub
-on the 512 shared public samples via balanced_spectral and broadcasts uint8[512] labels.
-Each client projects y_pub into its own heterogeneous feature space to initialize its K
-centers and refines them with public-anchored EM combining private and public features.
-
-Historical runners are available separately under experiments.relation_research.
+Run consensus_anchor_adaptive_v2 by default. It upgrades pooled k-NN consensus with
+leave-one-out cross-client graph agreement weighting, mutual-kNN + multi-client support
+filtering, and NJW row-normalized balanced spectral partitioning, while selecting private
+KMeans or public consensus anchoring independently at each client via coverage TV gating.
+The paired controls share identical initial models, data splits, and schedules:
+  - anchored_stateless: original stateless 8-bit rotating method (private KMeans reset).
+  - consensus_anchor_knn: fixed consensus reset (unweighted pooled k-NN + unnormalized spectral).
+  - consensus_anchor_adaptive: v1 adaptive baseline (unweighted consensus + TV gating).
+  - consensus_anchor_adaptive_v2: primary LOO-weighted mutual-kNN NJW consensus + TV gating.
+  - consensus_anchor_cos: dense 512x512 public cosine consensus control.
 """
 import argparse
 import copy
@@ -60,7 +57,10 @@ from experiments.relation_research.stateless_8bit_study import (  # noqa: E402
 )
 
 ADAPTIVE_METHOD = 'consensus_anchor_adaptive'
-KNN_METHODS = ('consensus_anchor_knn', ADAPTIVE_METHOD)
+ADAPTIVE_V2_METHOD = 'consensus_anchor_adaptive_v2'
+PRIMARY_METHOD = ADAPTIVE_V2_METHOD
+ADAPTIVE_METHODS = (ADAPTIVE_METHOD, ADAPTIVE_V2_METHOD)
+KNN_METHODS = ('consensus_anchor_knn', ADAPTIVE_METHOD, ADAPTIVE_V2_METHOD)
 METHODS = ('anchored_stateless', *KNN_METHODS, 'consensus_anchor_cos')
 COVERAGE_THRESHOLD = 0.25
 ADAPTIVE_ANCHOR_WEIGHT = 0.25
@@ -112,11 +112,14 @@ def balanced_partition(features, classes, seed, iterations=5):
     return labels
 
 
-def balanced_spectral(graph, classes, seed):
-    """Run spectral embedding + balanced slot assignment on a connected affinity matrix."""
+def balanced_spectral(graph, classes, seed, row_norm=False):
+    """Run spectral embedding (+ optional NJW row normalization) and balanced slot assignment."""
     embedding = spectral_embedding(
         graph, n_components=classes, random_state=seed, drop_first=False, eigen_solver='arpack',
     )
+    if row_norm:
+        norms = np.linalg.norm(embedding, axis=1, keepdims=True)
+        embedding = embedding / np.maximum(norms, 1e-12)
     return balanced_partition(embedding, classes, seed)
 
 
@@ -129,6 +132,57 @@ def knn_consensus_graph(pair_teacher, graphs):
     bridge = sym / scale + 1e-4
     np.fill_diagonal(bridge, 0.0)
     return bridge
+
+
+def loo_mutual_knn_consensus_graph(graphs):
+    """LOO-agreement weighted mutual-kNN + multi-client-supported consensus affinity graph."""
+    count = len(graphs[0])
+    num_clients = len(graphs)
+    width = graphs[0].shape[1]
+    rows = np.arange(count)[:, None]
+    rank_weight = np.arange(width, 0, -1, dtype=np.float64)
+
+    client_sym, client_mut, client_bin = [], [], []
+    for graph in graphs:
+        directed = np.zeros((count, count), dtype=np.float64)
+        np.add.at(directed, (rows, graph), 2.0 * rank_weight)
+        np.add.at(directed, (graph, rows), rank_weight)
+        np.fill_diagonal(directed, 0.0)
+        client_sym.append(0.5 * (directed + directed.T))
+
+        rank_mat = np.zeros((count, count), dtype=np.float64)
+        rank_mat[rows, graph] = rank_weight
+        client_mut.append(np.minimum(rank_mat, rank_mat.T))
+
+        undir = np.zeros((count, count), dtype=np.float64)
+        undir[rows, graph] = 1.0
+        client_bin.append(np.maximum(undir, undir.T))
+
+    # Downweight degenerate clients whose public kNN topology disagrees with the LOO ensemble.
+    flat_norm = []
+    for mat in client_sym:
+        vec = mat.ravel()
+        flat_norm.append(vec / max(float(np.linalg.norm(vec)), 1e-12))
+    total_norm = sum(flat_norm)
+    weights = []
+    for vec in flat_norm:
+        loo = total_norm - vec
+        loo_scale = max(float(np.linalg.norm(loo)), 1e-12)
+        sim = max(float(np.dot(vec, loo) / loo_scale), 0.0)
+        weights.append(sim * sim)
+    w_sum = sum(weights)
+    weights = [w / w_sum for w in weights] if w_sum > 0.0 else [1.0 / num_clients] * num_clients
+
+    support = sum(client_bin)
+    min_support = 2.0 if num_clients >= 2 else 1.0
+    total_mut = sum(w * mat for w, mat in zip(weights, client_mut))
+    total_sym = sum(w * mat for w, mat in zip(weights, client_sym)) * (support >= min_support)
+
+    mut_scale = max(float(total_mut.max()), 1.0)
+    sym_scale = max(float(total_sym.max()), 1.0)
+    combined = 0.5 * (total_mut / mut_scale) + 0.5 * (total_sym / sym_scale) + 1e-4
+    np.fill_diagonal(combined, 0.0)
+    return combined
 
 
 @torch.no_grad()
@@ -344,7 +398,10 @@ def train_case(method, seed, partition, cfg, models, inputs, assessment, edges, 
                         extra_pairs.observe(c, public, rnd, bool(i != ledger.leader))[0]
                         for i, c in enumerate(clients)
                     ]
-                    consensus_graph = knn_consensus_graph(extra_pairs, pre_observed_graphs)
+                    if method == ADAPTIVE_V2_METHOD:
+                        consensus_graph = loo_mutual_knn_consensus_graph(pre_observed_graphs)
+                    else:
+                        consensus_graph = knn_consensus_graph(extra_pairs, pre_observed_graphs)
                 else:
                     geoms = []
                     for i, c in enumerate(clients):
@@ -356,7 +413,9 @@ def train_case(method, seed, partition, cfg, models, inputs, assessment, edges, 
                     consensus_graph = 0.5 * (consensus_graph + consensus_graph.T)
                     np.fill_diagonal(consensus_graph, 0.0)
 
-                raw_consensus = balanced_spectral(consensus_graph, cfg['classes'], seed).reshape(1, -1)
+                raw_consensus = balanced_spectral(
+                    consensus_graph, cfg['classes'], seed, row_norm=(method == ADAPTIVE_V2_METHOD),
+                ).reshape(1, -1)
                 received_consensus = []
                 for i in range(len(clients)):
                     if i != ledger.leader:
@@ -370,7 +429,7 @@ def train_case(method, seed, partition, cfg, models, inputs, assessment, edges, 
 
             if local_refresh or fits[0] is None:
                 for c, x, y_pub in zip(clients, private, received_consensus, strict=True):
-                    if method == ADAPTIVE_METHOD:
+                    if method in ADAPTIVE_METHODS:
                         distance = client_coverage_distance(c, x, public, y_pub)
                         use_consensus = distance >= coverage_threshold
                         center_choices.append(dict(
@@ -718,7 +777,7 @@ def main():
     p.add_argument('--coverage-threshold', type=float, default=COVERAGE_THRESHOLD)
     p.add_argument('--seeds', default='1501,1502')
     p.add_argument('--partitions', default='iid,dirichlet_0.1')
-    p.add_argument('--methods', default=ADAPTIVE_METHOD)
+    p.add_argument('--methods', default=PRIMARY_METHOD)
     p.add_argument('--synthetic', action='store_true')
     p.add_argument('--resume', action='store_true')
     a = p.parse_args()
@@ -741,7 +800,7 @@ def main():
 
     anchor_weights = {
         method: a.anchor_weight if a.anchor_weight is not None
-        else (ADAPTIVE_ANCHOR_WEIGHT if method == ADAPTIVE_METHOD else 1.0)
+        else (ADAPTIVE_ANCHOR_WEIGHT if method in ADAPTIVE_METHODS else 1.0)
         for method in methods
     }
     out, data_dir = a.output.resolve(), a.data_dir.resolve()

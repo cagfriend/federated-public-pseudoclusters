@@ -1,6 +1,10 @@
 # 历史研究索引
 
-当前主方法是[自适应 KNN 公共共识](ADAPTIVE_KNN_CONSENSUS.md)，已有[四种子 300 轮对照](../outputs/mnist_adaptive_knn/results_300/)。原[单 8-bit 轮换方法](METHOD.md)及其[300 轮报告](../outputs/mnist_stateless_8bit/results_full/)继续提供。带 4-bit 固定边的[历史轮换实现](HISTORICAL_ROTATING_4BIT_METHOD.md)和[固定聚合 Anchored](HISTORICAL_ANCHORED_METHOD.md)保留方法说明与训练入口。
+当前主方法已升级为 **[Adaptive Consensus v2（`consensus_anchor_adaptive_v2`）](ADAPTIVE_KNN_CONSENSUS.md)**，完整 4 种子 300 轮正式对照（原 Anchor、固定 kNN、Adaptive v2 与外部基线）见 [outputs/mnist_adaptive_consensus_v2/results_full/](../outputs/mnist_adaptive_consensus_v2/results_full/)。此前演进阶段的文档、代码入口与归档继续完整保留：
+
+- **上一代自适应雏形（`consensus_anchor_adaptive` v1）**：[50 轮消融与 300 轮双 KNN 归档](../outputs/mnist_adaptive_knn/results_300/README.md) · [50 轮明细](../outputs/mnist_adaptive_knn/results_50/README.md)。
+- **原单 8-bit 无状态轮换协议（`anchored_stateless` / `pairgraph_local_stateless`）**：[METHOD.md](METHOD.md) · [300 轮 1501/1502 归档](../outputs/mnist_stateless_8bit/results_full/) · [stateless_8bit_study.py](../experiments/relation_research/stateless_8bit_study.py)。
+- **历史 4-bit 固定边轮换版与外部基线原始参考**：[HISTORICAL_ROTATING_4BIT_METHOD.md](HISTORICAL_ROTATING_4BIT_METHOD.md) · [ROTATING_COMPARISON.md](ROTATING_COMPARISON.md) · [2 种子外部基线参考](../outputs/mnist_reference_baselines/results_300/README.md) · [历史固定聚合 Anchored](HISTORICAL_ANCHORED_METHOD.md)。
 
 ## 1. 原版 ESD、NormExp 和早期方法
 
@@ -11,7 +15,7 @@
 | 早期稠密教师、公共伪簇三头与软教师 | [稠密教师](../outputs/mnist_dense_teacher/results_full/) · [公共伪簇三头](../outputs/mnist_pseudocluster_heads/results_full/) · [量化软教师](../outputs/mnist_soft_teacher/results_full/) |
 | 优化器、支持度门控和读出诊断 | [原研究日志](../experiments/relation_research/RESEARCH_LOG.md) |
 
-原版 ESD 在两个种子和 IID／Non-IID 四案例平均为 43.83%。与 Anchored 的配对仅使用 Dirichlet α=0.1 下的两个共同种子，原版对应平均 ACC 为 33.23%。
+原版 ESD 在两个种子和 IID／Non-IID 四案例平均为 43.83%。与 Anchored 的配对仅使用 Dirichlet $`\alpha=0.1`$ 下的两个共同种子，原版对应平均 ACC 为 33.23%。
 
 ## 2. 历史压缩和排序策略
 
