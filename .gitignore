@@ -18,3 +18,4 @@ research/anchored_optimization/neighbors*/
 research/anchored_optimization/top1_confirm*/
 research/anchored_optimization/negative*/
 outputs/fair_mlp_comparison/*/runs/
+outputs/fair_conv_comparison/*/runs/
