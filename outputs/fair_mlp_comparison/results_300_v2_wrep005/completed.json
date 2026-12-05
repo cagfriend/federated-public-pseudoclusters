@@ -1,0 +1,20 @@
+{
+  "runs": {
+    "runs\\1501_iid_consensus_anchor_adaptive_v2.json": "3c2cb6d9c229385f0b4352c35b4ed7dc60ca1b818f62d17a14b0561e8043c5d4",
+    "runs\\1501_dirichlet_0.1_consensus_anchor_adaptive_v2.json": "fb80c87926cd98e4860b9fe4cc4cbb3924976c5f2ab81c71a0882d4fcad8db46",
+    "runs\\1502_iid_consensus_anchor_adaptive_v2.json": "c4ecbc86265d137d3eae628150ed39f9e6e286eb5812ec3b4010b4105f12cc78",
+    "runs\\1502_dirichlet_0.1_consensus_anchor_adaptive_v2.json": "2a8e604050669d02dd83712dd145dcaebf86b07ed2935101a1275d6fc485f381",
+    "runs\\1503_iid_consensus_anchor_adaptive_v2.json": "011bb2a752b6acb9e61935072cd87b142b735408f5adf0743771139c972ae970",
+    "runs\\1503_dirichlet_0.1_consensus_anchor_adaptive_v2.json": "2de01475175d413dd3d26aaee19781c2db4d217f5a1b386ccf35bbc32a77beeb",
+    "runs\\1504_iid_consensus_anchor_adaptive_v2.json": "ea3eb2652252736230d8f88cac557d7a4ed608b9b4fe07b89b5817b5fa290eeb",
+    "runs\\1504_dirichlet_0.1_consensus_anchor_adaptive_v2.json": "6d127a4adede3437fe7fe0662e4da7344f9b5ffe8a41da9284ab8a2273ffe067"
+  },
+  "reports": {
+    "curves.csv": "4b12dc99dfabdb57acc9a598cde458a2053534fcbc7441fbfbccc7698ca10774",
+    "clients.csv": "680ef2438305b937e3d3789c615b485e8599c392c2b3a772128f8fbdafeacb28",
+    "summary.csv": "42a094effdac4c9389ca676ada984ad5a1cd65398f5dab462128d5e8625a15a2",
+    "aggregate_summary.csv": "98556d52d3cc5165e58f2a7e25400b431039d6a6917f8f082b5210a93cff82e4",
+    "telemetry.csv": "ff0729ae735a058026e0963d0dc658b8fcedd0f532a5d894fb5f22039724552f",
+    "center_choices.csv": "982589cdad7f68f919d97e6e72a941ac78260e222458fd4910a318cf2561aef9"
+  }
+}

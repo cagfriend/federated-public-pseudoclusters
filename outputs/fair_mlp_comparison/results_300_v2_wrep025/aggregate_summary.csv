@@ -1,0 +1,3 @@
+﻿partition,method,cases,mean_acc_pct,mean_worst_acc_pct,mean_nmi,mean_ari,mean_gain_over_self_pp,mean_worst_gain_over_self_pp,mean_bytes,mean_co_top_prec,mean_consensus_pub_ari,mean_seconds
+dirichlet_0.1,consensus_anchor_adaptive_v2,4,36.052083333333336,26.875,0.3531879051884027,0.21307180667056022,0.0,0.0,83196846.25,0.45357142857142857,0.3385626505849864,647.7007313250797
+iid,consensus_anchor_adaptive_v2,4,60.67708333333333,50.3125,0.581702457941417,0.4639288272351395,0.0,0.0,81280256.75,0.5797619047619047,0.4743506779764017,649.0948507499998

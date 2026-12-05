@@ -1,0 +1,33 @@
+{
+  "runs": {
+    "runs\\1501_iid_Self.json": "f9a892d00a513195330d858de51a5ce035f491612bea9df68d8066805f25ddc2",
+    "runs\\1501_iid_anchored_stateless.json": "19f79c71d53713ee481745256d690ba6e68981da025ed18dffdf81dd307b4626",
+    "runs\\1501_iid_consensus_anchor_adaptive_v2.json": "ba154ac5cda06de9fdeca4d47cbb43883225c90940e04adc2ea33b74b5ff5d49",
+    "runs\\1501_iid_Hetero-SSFL.json": "ef02d8ea5056efbf50a50cd42e2f2a65686d39571a5b3a77ab19a479979cab28",
+    "runs\\1501_iid_FedMKD.json": "4e76166aa961440da8662a04a49127543522674872c7a5846407716fbe8810df",
+    "runs\\1501_dirichlet_0.1_Self.json": "a6d551292745501d2df3c68095f9ae3e7ba8729727b5f08e51167bbbc679d473",
+    "runs\\1501_dirichlet_0.1_anchored_stateless.json": "a61712aa6a3c52f1d7f9fc4d3c9629163e4b6c858516b30b8841e0084b58e295",
+    "runs\\1501_dirichlet_0.1_consensus_anchor_adaptive_v2.json": "32903be5146464e681d07359d0239c63eb70fed3e93c63f6dbd42265d79825b9",
+    "runs\\1501_dirichlet_0.1_Hetero-SSFL.json": "ec4b06c82c56f6f7524a2cfe01c0f99895ef05c1ce9683cb15ab2766224d606d",
+    "runs\\1501_dirichlet_0.1_FedMKD.json": "564088882e0ffbcda8106f48d35c25b5ba46757b88003e0fb578f76ec3ddddae",
+    "runs\\1502_iid_Self.json": "b7981339b8323438f09fcab80bbcf933a9afca330b0db397fba5e52fce41aa29",
+    "runs\\1502_iid_anchored_stateless.json": "a19d4e70979dbf59e08f9d5689f984f04ec54a4e5638112b6fa09e4acd0521bb",
+    "runs\\1502_iid_consensus_anchor_adaptive_v2.json": "bab7a18367c482fac82fb2e26bcebcf671b445ab22363667057102ec1d93e685",
+    "runs\\1502_iid_Hetero-SSFL.json": "e97e43cfbc1dc0be8a824dda1bf0efa5c4173f6deab010c03d8ca73edba903ba",
+    "runs\\1502_iid_FedMKD.json": "d35bd4b8cf89641a6a0033232adfe3a7ff4c9da83662a84db7e64eb2f1a2ee6f",
+    "runs\\1502_dirichlet_0.1_Self.json": "3630f04ac59e6395881d8ca9d32195732fc5d98ecece526f35de7f31899f010d",
+    "runs\\1502_dirichlet_0.1_anchored_stateless.json": "69c455f986fc95a3433d19f165771bd73643110e939daa0a505eeaeaad9ffbf5",
+    "runs\\1502_dirichlet_0.1_consensus_anchor_adaptive_v2.json": "84e8eae78441cf0912fdb2f7103f4583bdf020a749a38fef246cb187d2f46e66",
+    "runs\\1502_dirichlet_0.1_Hetero-SSFL.json": "7b0f626cbabf7334fdce20eec4db846ddbe989d1db631de6a2ddf966a33dc5d1",
+    "runs\\1502_dirichlet_0.1_FedMKD.json": "6bbb204be0806b3150178b41eb18e4da2aba096bfae9439548e7a1112ee0acfc"
+  },
+  "reports": {
+    "curves.csv": "208b13bdfe926288e10bf0f379cc377d154a2c98275721e83632100fb2cd869a",
+    "clients.csv": "8fc60ae8c0d0861be93e27b5bc3a7fb97ddbf43966730107a5d89165f9ed9fd4",
+    "summary.csv": "62c3fc40401b0fbd6cb2fc6d3cb4167dec7ed769497789747ff2f254043cec95",
+    "aggregate_summary.csv": "30855bcbdd5d20a081821bfdc64b55fc7559e0dae0c478b7a891ca090c0ccea6",
+    "paired_vs_self.csv": "f93bb753aceefacf655b130c9c725ab274ade294172d772bba5bdadb1f1b3c0b",
+    "telemetry.csv": "420a028bb8f87c1ac5c13e192b57d213411a8b1b132edd6eeca2b4198ce5dc09",
+    "center_choices.csv": "769743c52041b7d2d1a8c47650fb3ed7bd870630cc12510bfa8422008ac9785d"
+  }
+}
