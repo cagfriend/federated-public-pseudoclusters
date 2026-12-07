@@ -1,0 +1,47 @@
+{
+  "rounds": 300,
+  "seeds": [
+    1501,
+    1502
+  ],
+  "scenarios": [
+    "iid",
+    "dirichlet_0.1",
+    "long_tail"
+  ],
+  "methods": [
+    "equal",
+    "nearest"
+  ],
+  "k": 10,
+  "global_period": 5,
+  "rotation_period": 10,
+  "anchor_weight": 0.25,
+  "coverage_threshold": 0.25,
+  "equal_reference_sha256": {
+    "1501_iid": "313fb034bf28085a0e77171c359dff8ac41be004be8a6be41fce94d8a65a44fe",
+    "1502_iid": "83c80470618d439d78dd3f8e452757777c309b75d18b4c04d74c90c288a5024e",
+    "1501_dirichlet_0.1": "6f04ac93793e269fc179144d2b136dcc317a1bb6f8897a3ded9606657a8aa1b7",
+    "1502_dirichlet_0.1": "acd3cb3afaee8439adaf05b1092129fdab7cdbf60014c5e677538e7d0e5a497b",
+    "1501_long_tail": "75781777254eb0de7a455ee72aaf6d21fc0029adfd78ac9431f0e3808beec22a",
+    "1502_long_tail": "847fd9634ef656043d1b39980c02a396a4cb4308e55b09ae87d40ec6605e5923"
+  },
+  "data_hashes": {
+    "train-images-idx3-ubyte": "ba891046e6505d7aadcbbe25680a0738ad16aec93bde7f9b65e87a2fc25776db",
+    "train-labels-idx1-ubyte": "65a50cbbf4e906d70832878ad85ccda5333a97f0f4c3dd2ef09a8a9eef7101c5",
+    "t10k-images-idx3-ubyte": "0fa7898d509279e482958e8ce81c8e77db3f2f8254e26661ceb7762c4d494ce7",
+    "t10k-labels-idx1-ubyte": "ff7bcfd416de33731a308c3f266cc351222c34898ecbeaf847f06e48f7ec33f2"
+  },
+  "python": "3.12.7 | packaged by Anaconda, Inc. | (main, Oct  4 2024, 13:17:27) [MSC v.1929 64 bit (AMD64)]",
+  "packages": {
+    "numpy": "1.26.4",
+    "scipy": "1.13.1",
+    "scikit-learn": "1.5.1",
+    "torch": "2.7.1+cu118",
+    "torchvision": "0.22.1+cu118",
+    "threadpoolctl": "3.5.0"
+  },
+  "experiment_source_commit": "0a1aba0240dfae44b9c628c9fcb75c5dc0c417b4",
+  "experiment_manifest_sha256": "54234563a116290993a5f70344ca54f08304128d697db7cb8b5bcb1826836fef",
+  "experiment_script_sha256": "a05e38b31ed0aedef90801582e5fc82d192d8f4315ace394f7b193b5ed8bdda0"
+}

@@ -1,6 +1,6 @@
 # 历史研究索引
 
-当前主方法已升级为 **[Adaptive Consensus v2（`consensus_anchor_adaptive_v2`）](ADAPTIVE_KNN_CONSENSUS.md)**，完整 4 种子 300 轮正式对照（原 Anchor、固定 kNN、Adaptive v2 与外部基线）见 [outputs/mnist_adaptive_consensus_v2/results_full/](../outputs/mnist_adaptive_consensus_v2/results_full/)。此前演进阶段的文档、代码入口与归档继续完整保留：
+当前主方法为 **[最近中心 Adaptive Consensus v2（`consensus_anchor_adaptive_v2_nearest`）](ADAPTIVE_KNN_CONSENSUS.md)**，三场景 300 轮配对见 [最近中心与等容对照](../outputs/mnist_v2_public_capacity/results_300/README.md)。历史等容 v2 的四种子对照（原 Anchor、固定 kNN、等容 v2 与外部基线）见 [outputs/mnist_adaptive_consensus_v2/results_full/](../outputs/mnist_adaptive_consensus_v2/results_full/)。此前演进阶段的文档、代码入口与归档继续完整保留：
 
 - **上一代自适应雏形（`consensus_anchor_adaptive` v1）**：[50 轮消融与 300 轮双 KNN 归档](../outputs/mnist_adaptive_knn/results_300/README.md) · [50 轮明细](../outputs/mnist_adaptive_knn/results_50/README.md)。
 - **原单 8-bit 无状态轮换协议（`anchored_stateless` / `pairgraph_local_stateless`）**：[METHOD.md](METHOD.md) · [300 轮 1501/1502 归档](../outputs/mnist_stateless_8bit/results_full/) · [stateless_8bit_study.py](../experiments/relation_research/stateless_8bit_study.py)。

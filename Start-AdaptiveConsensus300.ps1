@@ -5,10 +5,10 @@ param(
     [int]$GlobalPeriod = 5,
     [double]$AnchorWeight = 0.25,
     [double]$CoverageThreshold = 0.25,
-    [string]$Seeds = '1501,1502,1503,1504',
-    [string]$Partitions = 'iid,dirichlet_0.1',
-    [string]$Methods = 'anchored_stateless,consensus_anchor_knn,consensus_anchor_adaptive_v2',
-    [string]$Output = (Join-Path $PSScriptRoot 'outputs/mnist_adaptive_consensus_v2/results_new_300'),
+    [string]$Seeds = '1501,1502',
+    [string]$Partitions = 'iid,dirichlet_0.1,long_tail',
+    [string]$Methods = 'consensus_anchor_adaptive_v2_nearest,consensus_anchor_adaptive_v2',
+    [string]$Output = (Join-Path $PSScriptRoot 'outputs/mnist_v2_public_capacity/results_new_300'),
     [string]$DataDir = $env:MNIST_DATA_ROOT,
     [string]$Python = 'python'
 )

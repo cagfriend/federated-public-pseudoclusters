@@ -1,8 +1,8 @@
 # 自适应公共共识锚定协议（Adaptive Consensus v2）
 
-`consensus_anchor_adaptive_v2` 是本仓库当前**主方法**。它在无状态单 8-bit 轮换关系蒸馏（`anchored_stateless`）的基础上，零新增上行字节地复用各端每轮本来就要上传的公共 `PairGraph`（`512×8` 邻居索引），在每 5 轮一次的中心重设阶段完成**“协调器侧去噪共识划分 + 客户端侧覆盖率自校准锚定”**。默认锚定权重为 **0.25**，覆盖率全变差阈值为 **0.25**（分别由 `--anchor-weight` 与 `--coverage-threshold` 控制）。
+`consensus_anchor_adaptive_v2_nearest` 是本仓库当前**主方法**。它在无状态单 8-bit 轮换关系蒸馏（`anchored_stateless`）的基础上，零新增上行字节地复用各端每轮本来就要上传的公共 `PairGraph`（`512×8` 邻居索引），在每 5 轮一次的中心重设阶段完成**“协调器侧去噪共识划分 + 客户端侧覆盖率自校准锚定”**。默认锚定权重为 **0.25**，覆盖率全变差阈值为 **0.25**（分别由 `--anchor-weight` 与 `--coverage-threshold` 控制）。
 
-相比上一代自适应雏形（`consensus_anchor_adaptive` v1），主方法 **v2 无需任何额外超参数与通信字节**，仅将协调器侧等权原始投票升级为**留一跨端一致性加权（LOO）+ 互近邻与跨端多支持度滤波 + NJW 行归一化谱聚类**，解决了极偏斜单类端（`N=250`）表征退化污染全局共识图的问题，在 300 轮 4 种子强 Non-IID 上将均分从 v1 的 `37.35%` 提升至 **`39.63%`**、最差客户端均值从 `28.46%` 救回 **`32.53%`（+4.06 pp）**，且将阈值边界抖动切换减少 **46%**（`28 → 15` 次）。
+当前 v2 直接采用普通 KMeans 的公共划分，簇容量由样本的谱嵌入决定。此前的 `consensus_anchor_adaptive_v2` 使用精确等容分配，作为历史方法和配对对照保留。 [最新三场景配对结果](../outputs/mnist_v2_public_capacity/results_300/README.md)
 
 ---
 
@@ -10,10 +10,10 @@
 
 1. **原 `anchored_stateless` 的痛点（Non-IID 语义错位）**：原方法每 5 轮仅在各端私有特征上独立运行 KMeans。强 Non-IID 下不同客户端拥有的类别截然不同（部分小端仅含 1–3 个主导类），导致不同客户端第 $`k`$ 个簇槽位代表的数字类别完全错位，重设中心后共簇关系蒸馏信号迅速模糊。
 2. **简单固定共识（`consensus_anchor_knn`）的双刃剑**：若强迫全体客户端一律按公共共识初始化中心，虽然缓解了 Non-IID 错位，却会产生两个副作用：
-   - **IID 回音室锁死**：即使将公共锚定权重降到 `0.25`，类别本来均衡的 IID 客户端仍会被持续锁入同一份早期粗糙划分（`cross_client_slot_agree ≈ 0.95`），放弃独立特征探索，300 轮均分从 `50.72%` 跌至 `48.47%`。
+   - **IID 回音室锁死**：即使将公共锚定权重降到 `0.25`，类别本来均衡的 IID 客户端仍会被持续锁入同一份早期粗糙划分（`cross_client_slot_agree ≈ 0.95`），放弃独立特征探索，历史等容 v2 主表中 IID 300 轮均分从 `50.72%` 跌至 `48.47%`。
    - **少数偏斜端污染共识图**：在强 Non-IID 下，样本极度集中于单个数字的小客户端（如 `1503 c3` 含 97% 数字 1、`N=250`）在训练中期容易发生大簇塌缩，其公共近邻质量明显下降；若与正常端等权相加并保留单端 hub 噪声边，全局共识划分质量（`consensus_pub_ari`）会随训练退化，反过来拖垮自身与同伴。
 
-因此，`consensus_anchor_adaptive_v2` 的两条设计原则是：
+因此，Adaptive Consensus v2 的两条设计原则是：
 - **先让共识本身干净**：压低退化端权重、过滤虚假近邻 hub 边、对谱嵌入做行归一化；
 - **只锚定真正缺类的端**：局部覆盖均衡的端自动零损伤回退私有 KMeans。
 
@@ -47,7 +47,7 @@ $$
 W^{\mathrm{cons}} = \frac{1}{2}\frac{M^{\mathrm{mut}}}{\max(M^{\mathrm{mut}}, 1)} + \frac{1}{2}\frac{M^{\mathrm{sym}}}{\max(M^{\mathrm{sym}}, 1)} + 10^{-4}(\mathbf{1}\mathbf{1}^{\top}-I).
 $$
 
-在 $`W^{\mathrm{cons}}`$ 上提取前 10 维归一化图拉普拉斯谱嵌入 $`U \in \mathbb{R}^{512\times 10}`$（保留第一分量），应用 **Ng-Jordan-Weiss（NJW）行归一化** $`\tilde u_i = u_i / \max(\|u_i\|_2, 10^{-12})`$，然后执行 KMeans + 最多 5 轮等容量匈牙利分配（`balanced_partition`，每簇严格 51 或 52 张公共图），得到全局对齐且均衡的公共共识伪标签 $`y^{\mathrm{pub}} \in \{0,\dots,9\}^{512}`$，并通过 `kind=11`（`uint8[512]`）广播给 5 个非聚合端。
+在 $`W^{\mathrm{cons}}`$ 上提取前 10 维归一化图拉普拉斯谱嵌入 $`U \in \mathbb{R}^{512\times 10}`$（保留第一分量），应用 **Ng-Jordan-Weiss（NJW）行归一化** $`\tilde u_i = u_i / \max(\|u_i\|_2, 10^{-12})`$，然后执行普通 KMeans，按与最近谱中心的平方欧氏距离分配公共样本，得到全局对齐的公共共识伪标签 $`y^{\mathrm{pub}} \in \{0,\dots,9\}^{512}`$，并通过 `kind=11`（`uint8[512]`）广播给 5 个非聚合端。
 
 ### 2. 客户端侧：基于覆盖率全变差的自适应选中心与异构 EM
 
@@ -82,9 +82,9 @@ $$
 | 项目 | 数值与说明 |
 | --- | --- |
 | 新增上行通信 | **0 B**（复用原 `PairGraph` 的 `kind=8` 近邻索引上报） |
-| 新增下行通信 | 每次全局刷新（每 5 轮，共 60 次）向 5 个非聚合端发送 `kind=11`（`uint8[512]` + 16 B 头 ≤ 528 B/端/次），300 轮理论总上界 158,400 B，DEFLATE 压缩后实际总下行均值约 **83.7 KB** |
+| 新增下行通信 | 每次全局刷新（每 5 轮，共 60 次）向 5 个非聚合端发送 `kind=11`（`uint8[512]` + 16 B 头 ≤ 528 B/端/次），300 轮理论总上界 158,400 B，实际总下行取决于报文压缩后的大小 |
 | 300 轮严格数学上界 | $`108{,}077{,}696 + 60 \times 5 \times 528 = 108{,}236{,}096\;\mathrm{B} \approx 108.24\;\mathrm{MB} < 120\;\mathrm{MB}`$ |
-| 实际总流量表现 | Non-IID 均值 **78.16 MB**（低于无共识原 Anchor 的 80.06 MB 与固定 KNN 的 79.20 MB）；IID 均值 **77.34 MB**（仅比原 Anchor 多 0.08 MB 广播，比固定 KNN 少 3.73 MB） |
+| 实际总流量 | 最近中心版在 IID 随机池、Dirichlet 0.1 随机池和 Dirichlet 0.1 长尾池分别为 **77.87、78.91、78.10 MB** |
 
 ---
 
@@ -92,13 +92,14 @@ $$
 
 - 主实现入口：[experiments/public_consensus_kmeans/consensus_study.py](../experiments/public_consensus_kmeans/consensus_study.py)
 - 离线单元测试：[experiments/public_consensus_kmeans/test_consensus_study.py](../experiments/public_consensus_kmeans/test_consensus_study.py)
-- 4 种子 300 轮完整归档：[outputs/mnist_adaptive_consensus_v2/results_full/](../outputs/mnist_adaptive_consensus_v2/results_full/)（校验工具：[verify_adaptive_archive.py](../experiments/relation_research/verify_adaptive_archive.py)）
+- 历史等容 v2 的 4 种子 300 轮完整归档：[outputs/mnist_adaptive_consensus_v2/results_full/](../outputs/mnist_adaptive_consensus_v2/results_full/)（校验工具：[verify_adaptive_archive.py](../experiments/relation_research/verify_adaptive_archive.py)）
+- 最近中心 v2 的三场景配对归档见 [配对结果与轨迹](../outputs/mnist_v2_public_capacity/results_300/README.md)。
 - 历史 `adaptive` v1 归档与 50 轮消融：保留在 [outputs/mnist_adaptive_knn/](../outputs/mnist_adaptive_knn/)
 
 ```powershell
 # 离线单测与合成冒烟（无需下载 MNIST）
 python -B -m pytest experiments/public_consensus_kmeans/test_consensus_study.py -q --import-mode=importlib
 
-# 运行 300 轮四种子正式三内部档对照
+# 运行 300 轮、三场景、两个种子的容量分配对照
 ./Start-AdaptiveConsensus300.ps1 -DataDir <MNIST_DATA_ROOT> -Python <python.exe> -Output <EMPTY_DIR>
 ```

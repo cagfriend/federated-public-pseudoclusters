@@ -1,14 +1,15 @@
-"""Adaptive public k-NN consensus (v2 primary) and paired MNIST controls.
+"""Adaptive public k-NN consensus (nearest-centroid v2) and paired MNIST controls.
 
-Run consensus_anchor_adaptive_v2 by default. It upgrades pooled k-NN consensus with
+Run consensus_anchor_adaptive_v2_nearest by default. It upgrades pooled k-NN consensus with
 leave-one-out cross-client graph agreement weighting, mutual-kNN + multi-client support
-filtering, and NJW row-normalized balanced spectral partitioning, while selecting private
+filtering, and NJW row-normalized spectral partitioning, while selecting private
 KMeans or public consensus anchoring independently at each client via coverage TV gating.
 The paired controls share identical initial models, data splits, and schedules:
   - anchored_stateless: original stateless 8-bit rotating method (private KMeans reset).
   - consensus_anchor_knn: fixed consensus reset (unweighted pooled k-NN + unnormalized spectral).
   - consensus_anchor_adaptive: v1 adaptive baseline (unweighted consensus + TV gating).
-  - consensus_anchor_adaptive_v2: primary LOO-weighted mutual-kNN NJW consensus + TV gating.
+  - consensus_anchor_adaptive_v2: historical equal-capacity v2.
+  - consensus_anchor_adaptive_v2_nearest: v2 with ordinary KMeans public assignment.
   - consensus_anchor_cos: dense 512x512 public cosine consensus control.
 """
 import argparse
@@ -58,9 +59,10 @@ from experiments.relation_research.stateless_8bit_study import (  # noqa: E402
 
 ADAPTIVE_METHOD = 'consensus_anchor_adaptive'
 ADAPTIVE_V2_METHOD = 'consensus_anchor_adaptive_v2'
-PRIMARY_METHOD = ADAPTIVE_V2_METHOD
-ADAPTIVE_METHODS = (ADAPTIVE_METHOD, ADAPTIVE_V2_METHOD)
-KNN_METHODS = ('consensus_anchor_knn', ADAPTIVE_METHOD, ADAPTIVE_V2_METHOD)
+PRIMARY_METHOD = 'consensus_anchor_adaptive_v2_nearest'
+V2_METHODS = (ADAPTIVE_V2_METHOD, PRIMARY_METHOD)
+ADAPTIVE_METHODS = (ADAPTIVE_METHOD, *V2_METHODS)
+KNN_METHODS = ('consensus_anchor_knn', *ADAPTIVE_METHODS)
 METHODS = ('anchored_stateless', *KNN_METHODS, 'consensus_anchor_cos')
 COVERAGE_THRESHOLD = 0.25
 ADAPTIVE_ANCHOR_WEIGHT = 0.25
@@ -112,15 +114,26 @@ def balanced_partition(features, classes, seed, iterations=5):
     return labels
 
 
-def balanced_spectral(graph, classes, seed, row_norm=False):
-    """Run spectral embedding (+ optional NJW row normalization) and balanced slot assignment."""
+def spectral_partition(graph, classes, seed, row_norm=False, *, equal_capacity=True):
+    """Partition a spectral embedding, optionally with equal-capacity assignment."""
     embedding = spectral_embedding(
         graph, n_components=classes, random_state=seed, drop_first=False, eigen_solver='arpack',
     )
     if row_norm:
         norms = np.linalg.norm(embedding, axis=1, keepdims=True)
         embedding = embedding / np.maximum(norms, 1e-12)
-    return balanced_partition(embedding, classes, seed)
+    if equal_capacity:
+        return balanced_partition(embedding, classes, seed)
+    labels = KMeans(n_clusters=classes, n_init=10, max_iter=100,
+                    random_state=seed).fit_predict(embedding)
+    if np.unique(labels).size != classes:
+        raise ValueError('The public partition has an empty cluster')
+    return labels.astype(np.uint8)
+
+
+def balanced_spectral(graph, classes, seed, row_norm=False):
+    """Partition a spectral embedding into balanced slots."""
+    return spectral_partition(graph, classes, seed, row_norm)
 
 
 def knn_consensus_graph(pair_teacher, graphs):
@@ -398,7 +411,7 @@ def train_case(method, seed, partition, cfg, models, inputs, assessment, edges, 
                         extra_pairs.observe(c, public, rnd, bool(i != ledger.leader))[0]
                         for i, c in enumerate(clients)
                     ]
-                    if method == ADAPTIVE_V2_METHOD:
+                    if method in V2_METHODS:
                         consensus_graph = loo_mutual_knn_consensus_graph(pre_observed_graphs)
                     else:
                         consensus_graph = knn_consensus_graph(extra_pairs, pre_observed_graphs)
@@ -413,8 +426,9 @@ def train_case(method, seed, partition, cfg, models, inputs, assessment, edges, 
                     consensus_graph = 0.5 * (consensus_graph + consensus_graph.T)
                     np.fill_diagonal(consensus_graph, 0.0)
 
-                raw_consensus = balanced_spectral(
-                    consensus_graph, cfg['classes'], seed, row_norm=(method == ADAPTIVE_V2_METHOD),
+                raw_consensus = spectral_partition(
+                    consensus_graph, cfg['classes'], seed, row_norm=(method in V2_METHODS),
+                    equal_capacity=(method != PRIMARY_METHOD),
                 ).reshape(1, -1)
                 received_consensus = []
                 for i in range(len(clients)):
@@ -555,7 +569,11 @@ def worker(task):
     with threadpool_limits(1):
         cfg = dict(cold_config(seed, smoke), public_encoder_lr=.1, rounds=rounds, max_bytes=120_000_000)
         dataset = load_images(data_dir, False, smoke)
-        models, inputs, assessment, provenance = prepare(cfg, partition, dataset)
+        if partition == 'long_tail':
+            from experiments.public_consensus_kmeans.unknown_k_baseline import prepare_case
+            models, inputs, assessment, provenance = prepare_case(dataset, cfg, partition)
+        else:
+            models, inputs, assessment, provenance = prepare(cfg, partition, dataset)
         public_truth = dataset[1][provenance['ids']['public']].numpy()
         path = out / 'runs' / f'{seed}_{partition}_{method}.json'
         receipt = path.with_suffix('.sha256.json')
@@ -793,8 +811,10 @@ def main():
     seeds = [int(s) for s in a.seeds.split(',')]
     parts = a.partitions.split(',')
     methods = tuple(a.methods.split(','))
-    if any(x not in ('iid', 'dirichlet_0.1') for x in parts) or any(m not in METHODS for m in methods):
+    if any(x not in ('iid', 'dirichlet_0.1', 'long_tail') for x in parts) or any(m not in METHODS for m in methods):
         p.error('Unsupported partition or method')
+    if a.synthetic and 'long_tail' in parts:
+        p.error('The long-tail public pool requires real MNIST')
     if len(set(seeds)) != len(seeds) or len(set(parts)) != len(parts) or len(set(methods)) != len(methods):
         p.error('Duplicate seeds, partitions, or methods')
 
@@ -809,6 +829,10 @@ def main():
     if not a.synthetic and not (data_dir / 'MNIST/raw').is_dir():
         p.error(f'MNIST/raw not found under {data_dir}')
 
+    sources = source_fingerprints()
+    if 'long_tail' in parts:
+        setup_path = 'experiments/public_consensus_kmeans/unknown_k_baseline.py'
+        sources[setup_path] = sha(ROOT_DIR / setup_path)
     manifest = dict(
         rounds=a.rounds,
         seeds=seeds,
@@ -821,7 +845,7 @@ def main():
         coverage_threshold=a.coverage_threshold,
         synthetic=a.synthetic,
         data_dir=None if a.synthetic else str(data_dir),
-        sources=source_fingerprints(),
+        sources=sources,
         versions=dict(python=sys.version, torch=str(torch.__version__), numpy=np.__version__),
     )
     marker = out / 'manifest.json'

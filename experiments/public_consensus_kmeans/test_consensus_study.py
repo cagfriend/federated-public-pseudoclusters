@@ -40,6 +40,16 @@ def test_balanced_spectral_and_knn_bridge():
     assert cs.cluster_scores(true, labels, k)['acc'] >= 0.95
 
 
+def test_nearest_spectral_recovers_unequal_block_sizes():
+    truth = np.repeat(np.arange(3), [12, 24, 42])
+    graph = np.where(truth[:, None] == truth[None, :], 1.0, 1e-4)
+    np.fill_diagonal(graph, 0)
+    nearest = cs.spectral_partition(graph, 3, 1501, row_norm=True, equal_capacity=False)
+    equal = cs.balanced_spectral(graph, 3, 1501, row_norm=True)
+    assert np.sort(np.bincount(nearest)).tolist() == [12, 24, 42]
+    assert np.bincount(equal).tolist() == [26, 26, 26]
+
+
 def test_anchored_em_preserves_unseen_classes_across_hetero_widths():
     cfg = dict(cold_config(1501, True), public_encoder_lr=.1)
     dataset = load_images(cs.DEFAULT_DATA, False, True)
