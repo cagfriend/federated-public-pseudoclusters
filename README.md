@@ -8,6 +8,15 @@
 
 [主方法原理与公式详解](docs/ADAPTIVE_KNN_CONSENSUS.md) · [4 种子 300 轮完整归档](outputs/mnist_adaptive_consensus_v2/results_full/README.md) · [底层单 8-bit 协议推导](docs/METHOD.md) · [基线机制分析](docs/BASELINE_ANALYSIS.md) · [历史研究索引](docs/RESEARCH_HISTORY.md)
 
+## 簇数设定
+
+| 训练时的设定 | 仓库方法 | 核心步骤 |
+| --- | --- | --- |
+| 已知簇数 | **Adaptive Consensus v2** · [实现](experiments/public_consensus_kmeans/consensus_study.py) | 使用给定的 $K$，每 5 轮更新均衡公共划分，各端通过 TV 覆盖率门控拟合原型，优化固定边、双通道 KL 和排序三项损失 |
+| 未知簇数 | **基线 A** · [方法与复现](docs/UNKNOWN_K_BASELINE.md) · [实现](experiments/public_consensus_kmeans/unknown_k_baseline.py) | 第 5 轮综合前三次谱间隙估计一个公共 $K$，固定公共划分，各端每 5 轮重拟合原型并做关系 KL 蒸馏 |
+
+在种子 1501、1502 的 IID、Dirichlet α=0.1 和长尾公共池三场景 300 轮对照中，A 的等权平均 ACC、平均最差端和通信为 **40.77% / 33.73% / 65.93 MB**，v2 为 **43.15% / 37.77% / 77.40 MB**。主表统一以 $K=10$ 读出衡量表征，A 的估计簇数与对应读出 ARI 另列。 [逐种子结果](outputs/unknown_k_baseline_a/summary_300.csv) · [实验设置和局限](docs/UNKNOWN_K_BASELINE.md#3-关键实验)
+
 ---
 
 ## 一、主方法说明：为什么有效、每步做什么
