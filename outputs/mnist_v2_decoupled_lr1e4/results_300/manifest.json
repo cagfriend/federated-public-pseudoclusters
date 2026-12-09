@@ -15,21 +15,24 @@
     "Hetero-SSFL",
     "v2_nearest_lr1e3",
     "v2_nearest_lr1e4",
-    "v2_nearest_lr1e4_pubae"
+    "v2_nearest_lr1e4_pubae",
+    "adaptive_k_orig",
+    "adaptive_k_primary"
   ],
-  "primary_method": "v2_nearest_lr1e4_pubae (consensus_anchor_adaptive_v2_nearest default)",
+  "primary_method": "adaptive_k_primary (unknown_k_baseline.py default: W={15,20,25}, peak_alpha=0.7, pub_lr=1e-4, public_ae_anchor=True)",
+  "fixed_k_reference": "v2_nearest_lr1e4_pubae (consensus_study.py default: known K=10, pub_lr=1e-4, public_ae_anchor=True)",
   "evaluation_protocol": {
     "repr_test": "Frozen client encoder on complete 10-class 2,000-image test set, KMeans(K=10, n_init=20, max_iter=300)",
     "priv_pub_kmeans": "Client-accessible inductive KMeans(K=10, n_init=20, max_iter=300) fit on private[c] U public -> predict test",
-    "delivered_proto": "Zero-test-leakage nearest-centroid prediction on test using live client prototypes fits[i]",
-    "global_private_consensus": "All 3,000 private samples labeled by consensus-anchored prototypes, single global Hungarian match",
+    "delivered_proto": "Zero-test-leakage nearest-centroid prediction on test using live client prototypes fits[i] (NMI/ARI for any k)",
+    "global_private": "All 3,000 private samples labeled by client consensus-anchored prototypes, global NMI/ARI",
     "linear_probe": "Diagnostic LogisticRegression(C=1.0) fit on pooled 3,000 labeled private features -> predict test",
     "legacy_private": "Historical fit(private[c], n_init=3, max_iter=100) -> predict test (kept for backward comparison only)"
   },
   "files": {
-    "summary.csv": "137e5a6b9f837e62224d1e94404e5b6ad47422f5cb227320f5b38ee786366815",
-    "aggregate.csv": "ec8037e00e18c9947a9899ee7f0fe9d027d2877fa40367ad61e757cd01b4396f",
-    "curves.csv": "0a1bc11dfc21648c746f8528b4b749e2837dc42825102115a803b44907f8f9d5"
+    "summary.csv": "27dd3c695c0e9f1a9adbc75e1e5dc0e491c291cc4026bfa08f4290808725c3e4",
+    "aggregate.csv": "bb15ff262ee15bbd5d44588578d8ddebb40600abe715ff43bd3d2c588f940891",
+    "curves.csv": "f527bce6b26be4435edcc2671a6b1db06d0d04d1865d89e29384236f8ed8ee61"
   },
   "python": "3.12.7 | packaged by Anaconda, Inc. | (main, Oct  4 2024, 13:17:27) [MSC v.1929 64 bit (AMD64)]",
   "torch": "2.7.1+cu118",

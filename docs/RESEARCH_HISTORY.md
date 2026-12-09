@@ -1,6 +1,6 @@
 # 历史研究索引
 
-当前主方法为 **[稳健化最近中心 Adaptive Consensus v2（`consensus_anchor_adaptive_v2_nearest`，默认 `pub_lr=1e-4` + 零通信公共池重建锚定）](ADAPTIVE_KNN_CONSENSUS.md)**，新解耦评估口径下的三场景 300 轮配对归档见 [outputs/mnist_v2_decoupled_lr1e4/results_300/](../outputs/mnist_v2_decoupled_lr1e4/results_300/README.md)。此前各阶段（均采用旧 `legacy_private` 评估口径）的文档、代码入口与归档继续完整保留：
+当前主方法为 **[Adaptive-K 自适应簇数协议（`unknown_k_baseline.py`，`{15,20,25}` 窗口 + `≥0.7 max` 谱间隙峰 + `pub_lr=1e-4` + 零通信公共池重建锚定）](UNKNOWN_K_BASELINE.md)**，已知 $K$ 参照方法 **[稳健化最近中心 Adaptive Consensus v2（`consensus_anchor_adaptive_v2_nearest`）](ADAPTIVE_KNN_CONSENSUS.md)** 完整保留；两者在统一解耦评估口径下的三场景 300 轮配对归档见 [outputs/mnist_v2_decoupled_lr1e4/results_300/](../outputs/mnist_v2_decoupled_lr1e4/results_300/README.md)。此前各阶段（均采用旧 `legacy_private` 评估口径）的文档、代码入口与归档继续完整保留：
 
 - **旧口径最近中心 vs 等容分配对照（`pub_lr=1e-3`）**：[outputs/mnist_v2_public_capacity/results_300/](../outputs/mnist_v2_public_capacity/results_300/README.md)。
 - **历史等容 v2 四种子对照（原 Anchor、固定 kNN、等容 v2 与外部基线）**：[outputs/mnist_adaptive_consensus_v2/results_full/](../outputs/mnist_adaptive_consensus_v2/results_full/)。

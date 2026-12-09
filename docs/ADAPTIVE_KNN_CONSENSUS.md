@@ -1,6 +1,6 @@
 # 自适应公共共识锚定协议（Adaptive Consensus v2）
 
-`consensus_anchor_adaptive_v2_nearest` 是本仓库当前**主方法**。它在无状态单 8-bit 轮换关系蒸馏（`anchored_stateless`）的基础上，零新增上行字节地复用各端每轮本来就要上传的公共 `PairGraph`（`512×8` 邻居索引），在每 5 轮一次的中心重设阶段完成**“协调器侧去噪共识划分 + 客户端侧覆盖率自校准锚定”**，并在训练端引入**稳健公开蒸馏学习率（`--public-distill-lr 1e-4`）**与**零新增通信的公共池本地重建锚定（`--public-ae-anchor`）**。默认锚定权重为 **0.25**，覆盖率全变差阈值为 **0.25**（分别由 `--anchor-weight` 与 `--coverage-threshold` 控制）。
+`consensus_anchor_adaptive_v2_nearest` 是本仓库的**已知簇数（固定 $K$）参照方法**（仓库当前默认主方法已升级为无需先验 $K$ 的 [Adaptive-K 协议](UNKNOWN_K_BASELINE.md)）。它在无状态单 8-bit 轮换关系蒸馏（`anchored_stateless`）的基础上，零新增上行字节地复用各端每轮本来就要上传的公共 `PairGraph`（`512×8` 邻居索引），在每 5 轮一次的中心重设阶段完成**“协调器侧去噪共识划分 + 客户端侧覆盖率自校准锚定”**，并在训练端引入**稳健公开蒸馏学习率（`--public-distill-lr 1e-4`）**与**零新增通信的公共池本地重建锚定（`--public-ae-anchor`）**。默认锚定权重为 **0.25**，覆盖率全变差阈值为 **0.25**（分别由 `--anchor-weight` 与 `--coverage-threshold` 控制）。
 
 当前 v2 直接采用普通 KMeans 的最近中心公共划分，簇容量由样本的谱嵌入决定，并以**解耦评估口径**（`repr_test`、`priv_pub_kmeans`、`delivered_proto`、`global_private_consensus`）衡量表征与端到端聚类交付。此前的等容分配版 `consensus_anchor_adaptive_v2` 作为历史对照保留。 [最新新口径三场景配对结果](../outputs/mnist_v2_decoupled_lr1e4/results_300/README.md)
 
