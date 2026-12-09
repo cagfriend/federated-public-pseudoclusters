@@ -7,8 +7,8 @@ param(
     [double]$CoverageThreshold = 0.25,
     [string]$Seeds = '1501,1502',
     [string]$Partitions = 'iid,dirichlet_0.1,long_tail',
-    [string]$Methods = 'consensus_anchor_adaptive_v2_nearest,consensus_anchor_adaptive_v2',
-    [string]$Output = (Join-Path $PSScriptRoot 'outputs/mnist_v2_public_capacity/results_new_300'),
+    [string]$Methods = 'consensus_anchor_adaptive_v2_nearest',
+    [string]$Output = (Join-Path $PSScriptRoot 'outputs/mnist_v2_decoupled_lr1e4/results_new_300'),
     [string]$DataDir = $env:MNIST_DATA_ROOT,
     [string]$Python = 'python'
 )

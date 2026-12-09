@@ -116,6 +116,42 @@ def test_smoke_end_to_end(tmp_path):
     assert len(comp['runs']) == 3
     paired = (out / 'paired_vs_baseline.csv').read_text(encoding='utf-8')
     assert 'consensus_anchor_knn' in paired and 'consensus_anchor_cos' in paired
+    summary_text = (out / 'summary.csv').read_text(encoding='utf-8')
+    assert 'repr_test_acc_pct' in summary_text and 'delivered_proto_acc_pct' in summary_text
+    assert 'priv_pub_acc_pct' in summary_text and 'global_private_acc_pct' in summary_text
+
+
+def test_primary_v2_nearest_defaults_and_decoupled_metrics():
+    seed = 1501
+    partition = 'dirichlet_0.1'
+    cfg = dict(cold_config(seed, True), public_encoder_lr=.1, rounds=2, max_bytes=120_000_000)
+    dataset = load_images(cs.DEFAULT_DATA, False, True)
+    models, inputs, assessment, provenance = prepare(cfg, partition, dataset)
+    public_truth = dataset[1][provenance['ids']['public']].numpy()
+    private_labels = [dataset[1][pids].numpy() for pids in provenance['ids']['private']]
+    edges = make_matching(cfg['public_size'], seed)
+
+    l_default = Ledger(10, True)
+    r_default = cs.train_case(
+        cs.PRIMARY_METHOD, seed, partition, cfg, models, inputs, assessment,
+        edges, l_default, public_truth, anchor_weight=.25, global_period=5,
+        coverage_threshold=.25, private_labels=private_labels,
+    )
+    l_explicit = Ledger(10, True)
+    r_explicit = cs.train_case(
+        cs.PRIMARY_METHOD, seed, partition, cfg, models, inputs, assessment,
+        edges, l_explicit, public_truth, anchor_weight=.25, global_period=5,
+        coverage_threshold=.25, public_distill_lr=1e-4, public_ae_anchor=True,
+        private_labels=private_labels,
+    )
+    assert r_default['final_encoder'] == r_explicit['final_encoder']
+    assert r_default['traffic'] == r_explicit['traffic']
+    last_dec = r_default['evaluations'][-1]['decoupled']
+    for key in ('repr_test', 'priv_pub_kmeans', 'delivered_proto', 'global_private_consensus'):
+        assert key in last_dec
+        assert 0.0 <= last_dec[key]['acc_pct'] <= 100.0
+    # Zero extra communication from public_ae_anchor: uplink still has no consensus_up.
+    assert 'consensus_up' not in {e['kind'] for e in l_default.events}
 
 
 def test_coverage_distance_preserves_cluster_permutations():
@@ -216,4 +252,5 @@ if __name__ == '__main__':
     test_adaptive_all_consensus_matches_fixed_knn()
     test_loo_mutual_knn_and_njw_spectral_poisoned_client()
     test_adaptive_v2_rotation_invariance_and_zero_uplink()
+    test_primary_v2_nearest_defaults_and_decoupled_metrics()
     print('All unit and smoke checks passed.', flush=True)

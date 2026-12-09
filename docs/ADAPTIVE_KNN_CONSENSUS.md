@@ -1,8 +1,8 @@
 # 自适应公共共识锚定协议（Adaptive Consensus v2）
 
-`consensus_anchor_adaptive_v2_nearest` 是本仓库当前**主方法**。它在无状态单 8-bit 轮换关系蒸馏（`anchored_stateless`）的基础上，零新增上行字节地复用各端每轮本来就要上传的公共 `PairGraph`（`512×8` 邻居索引），在每 5 轮一次的中心重设阶段完成**“协调器侧去噪共识划分 + 客户端侧覆盖率自校准锚定”**。默认锚定权重为 **0.25**，覆盖率全变差阈值为 **0.25**（分别由 `--anchor-weight` 与 `--coverage-threshold` 控制）。
+`consensus_anchor_adaptive_v2_nearest` 是本仓库当前**主方法**。它在无状态单 8-bit 轮换关系蒸馏（`anchored_stateless`）的基础上，零新增上行字节地复用各端每轮本来就要上传的公共 `PairGraph`（`512×8` 邻居索引），在每 5 轮一次的中心重设阶段完成**“协调器侧去噪共识划分 + 客户端侧覆盖率自校准锚定”**，并在训练端引入**稳健公开蒸馏学习率（`--public-distill-lr 1e-4`）**与**零新增通信的公共池本地重建锚定（`--public-ae-anchor`）**。默认锚定权重为 **0.25**，覆盖率全变差阈值为 **0.25**（分别由 `--anchor-weight` 与 `--coverage-threshold` 控制）。
 
-当前 v2 直接采用普通 KMeans 的公共划分，簇容量由样本的谱嵌入决定。此前的 `consensus_anchor_adaptive_v2` 使用精确等容分配，作为历史方法和配对对照保留。 [最新三场景配对结果](../outputs/mnist_v2_public_capacity/results_300/README.md)
+当前 v2 直接采用普通 KMeans 的最近中心公共划分，簇容量由样本的谱嵌入决定，并以**解耦评估口径**（`repr_test`、`priv_pub_kmeans`、`delivered_proto`、`global_private_consensus`）衡量表征与端到端聚类交付。此前的等容分配版 `consensus_anchor_adaptive_v2` 作为历史对照保留。 [最新新口径三场景配对结果](../outputs/mnist_v2_decoupled_lr1e4/results_300/README.md)
 
 ---
 
@@ -75,16 +75,30 @@ $$
 \tau_c = \max\!\left(\frac{\mathrm{median}_{z\in Z_c^{\mathrm{priv}}\cup Z_c^{\mathrm{pub}}}\bigl[d_2(z)-d_1(z)\bigr]}{\log 4},\; 10^{-8}\right).
 $$
 
+### 3. 本地公共池重建锚定与稳健公开蒸馏（零新增通信）
+
+在强 Non-IID 下，单纯用 `lr=1e-3` 的双通道关系 KL 持续蒸馏 300 轮会导致粗糙共簇教师（`public_ari ≈ 0.3`）将 128/256 维编码器过度量化塌缩（特征有效秩从 ~30 跌至 ~17，测试集表征聚类 ACC 甚至低于未协作的 `Local_AE`）。主方法在零新增通信下做两项稳健化修正：
+
+1. **零通信公共池本地重建锚定（`--public-ae-anchor`，默认开启）**：每轮完成私有数据 MSE 重建后，利用各端本地已持有的 512 张无标签公共图额外执行 1 个 epoch 的 AE 重建，为严重缺类的偏斜小端提供全类别几何保真锚点。
+2. **稳健公开蒸馏步长（`--public-distill-lr 1e-4`，默认）**：将公开关系蒸馏的 Adam 学习率从 `1e-3` 降至 `1e-4`，使编码器在保留高有效秩（`erank ≈ 28–31`）的前提下稳定吸收跨端语义关系。
+
 ---
 
-## 三、通信开销与严格 300 轮上界
+## 三、解耦评估口径与通信上界
+
+为避免单端纯私有拟合 `fit(private[c]) -> predict(test)` 在 `dirichlet_0.1` 下因缺类产生的 55%–64% 硬上限，主入口同时输出四项解耦指标（并保留旧 `legacy_private` 列作历史兼容）：
+
+- **`repr_test`**：冻结各端编码器在完整 10 类测试集（2,000 张）上做 `KMeans(K=10, n_init=20)` 评估纯表征聚类质量；
+- **`priv_pub_kmeans`**：在客户端本地可见的 `private[c] ∪ public` 上拟合 `KMeans(K=10, n_init=20)` 预测 `test`（零测试集泄露）；
+- **`delivered_proto`**：直接用各端实时交付原型 `fits[i]` 预测 `test`（零测试集泄露）；
+- **`global_private_consensus`**：各端用公共共识锚定原型对全部 3,000 私有样本打标并全局做单次 Hungarian 匹配。
 
 | 项目 | 数值与说明 |
 | --- | --- |
-| 新增上行通信 | **0 B**（复用原 `PairGraph` 的 `kind=8` 近邻索引上报） |
+| 新增上行通信 | **0 B**（复用原 `PairGraph` 的 `kind=8` 近邻索引上报；公共池重建锚定纯本地执行） |
 | 新增下行通信 | 每次全局刷新（每 5 轮，共 60 次）向 5 个非聚合端发送 `kind=11`（`uint8[512]` + 16 B 头 ≤ 528 B/端/次），300 轮理论总上界 158,400 B，实际总下行取决于报文压缩后的大小 |
 | 300 轮严格数学上界 | $`108{,}077{,}696 + 60 \times 5 \times 528 = 108{,}236{,}096\;\mathrm{B} \approx 108.24\;\mathrm{MB} < 120\;\mathrm{MB}`$ |
-| 实际总流量 | 最近中心版在 IID 随机池、Dirichlet 0.1 随机池和 Dirichlet 0.1 长尾池分别为 **77.87、78.91、78.10 MB** |
+| 实际总流量 | 默认主方法（`lr=1e-4` + 公共重建）在 IID、Dirichlet 0.1、Long-tail 分别为 **81.01、79.93、79.23 MB** |
 
 ---
 
@@ -92,14 +106,13 @@ $$
 
 - 主实现入口：[experiments/public_consensus_kmeans/consensus_study.py](../experiments/public_consensus_kmeans/consensus_study.py)
 - 离线单元测试：[experiments/public_consensus_kmeans/test_consensus_study.py](../experiments/public_consensus_kmeans/test_consensus_study.py)
-- 历史等容 v2 的 4 种子 300 轮完整归档：[outputs/mnist_adaptive_consensus_v2/results_full/](../outputs/mnist_adaptive_consensus_v2/results_full/)（校验工具：[verify_adaptive_archive.py](../experiments/relation_research/verify_adaptive_archive.py)）
-- 最近中心 v2 的三场景配对归档见 [配对结果与轨迹](../outputs/mnist_v2_public_capacity/results_300/README.md)。
-- 历史 `adaptive` v1 归档与 50 轮消融：保留在 [outputs/mnist_adaptive_knn/](../outputs/mnist_adaptive_knn/)
+- 最新解耦评估三场景 300 轮归档：[outputs/mnist_v2_decoupled_lr1e4/results_300/README.md](../outputs/mnist_v2_decoupled_lr1e4/results_300/README.md)
+- 历史旧口径归档：[旧容量对照](../outputs/mnist_v2_public_capacity/results_300/README.md) · [旧等容 v2 四种子归档](../outputs/mnist_adaptive_consensus_v2/results_full/) · [旧 v1 归档](../outputs/mnist_adaptive_knn/)
 
 ```powershell
 # 离线单测与合成冒烟（无需下载 MNIST）
 python -B -m pytest experiments/public_consensus_kmeans/test_consensus_study.py -q --import-mode=importlib
 
-# 运行 300 轮、三场景、两个种子的容量分配对照
+# 运行 300 轮、三场景、两个种子的默认主方法
 ./Start-AdaptiveConsensus300.ps1 -DataDir <MNIST_DATA_ROOT> -Python <python.exe> -Output <EMPTY_DIR>
 ```

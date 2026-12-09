@@ -2,14 +2,18 @@
 
 Run consensus_anchor_adaptive_v2_nearest by default. It upgrades pooled k-NN consensus with
 leave-one-out cross-client graph agreement weighting, mutual-kNN + multi-client support
-filtering, and NJW row-normalized spectral partitioning, while selecting private
-KMeans or public consensus anchoring independently at each client via coverage TV gating.
+filtering, and NJW row-normalized nearest-centroid spectral partitioning, while selecting
+private KMeans or public consensus anchoring independently at each client via coverage TV
+gating. By default, the primary method uses a stabilized public distillation step size
+(1e-4) and zero-communication local public-pool autoencoder anchoring, and reports
+decoupled evaluation metrics (repr_test, priv_pub_kmeans, delivered_proto,
+global_private_consensus) alongside the legacy private-fit KMeans readout.
 The paired controls share identical initial models, data splits, and schedules:
   - anchored_stateless: original stateless 8-bit rotating method (private KMeans reset).
   - consensus_anchor_knn: fixed consensus reset (unweighted pooled k-NN + unnormalized spectral).
   - consensus_anchor_adaptive: v1 adaptive baseline (unweighted consensus + TV gating).
   - consensus_anchor_adaptive_v2: historical equal-capacity v2.
-  - consensus_anchor_adaptive_v2_nearest: v2 with ordinary KMeans public assignment.
+  - consensus_anchor_adaptive_v2_nearest: primary nearest-centroid v2 (pub_lr=1e-4 + public AE anchor).
   - consensus_anchor_cos: dense 512x512 public cosine consensus control.
 """
 import argparse
@@ -67,6 +71,8 @@ METHODS = ('anchored_stateless', *KNN_METHODS, 'consensus_anchor_cos')
 COVERAGE_THRESHOLD = 0.25
 ADAPTIVE_ANCHOR_WEIGHT = 0.25
 CENTER_PERIOD = 5
+PRIMARY_PUBLIC_DISTILL_LR = 1e-4
+LEGACY_PUBLIC_DISTILL_LR = 1e-3
 
 
 class ExtendedStatelessWire:
@@ -353,10 +359,73 @@ def source_fingerprints():
     return out
 
 
+def _summarize_metric_list(metric_list):
+    return dict(
+        acc_pct=100.0 * float(np.mean([m['acc'] for m in metric_list])),
+        worst_acc_pct=100.0 * float(min(m['acc'] for m in metric_list)),
+        nmi=float(np.mean([m['nmi'] for m in metric_list])),
+        ari=float(np.mean([m['ari'] for m in metric_list])),
+    )
+
+
+@torch.no_grad()
+def evaluate_decoupled(clients, private, public, assessment, fits, last_consensus,
+                       seed, anchor_weight, private_labels=None):
+    """Evaluate representation quality and delivered clustering without Non-IID missing-class bias."""
+    truth = assessment['truth'].numpy()
+    test_x = assessment['test']
+    classes = clients[0].cfg['classes']
+    repr_test_list, priv_pub_list, delivered_proto_list, glob_cons_preds = [], [], [], []
+
+    for i, (c, x) in enumerate(zip(clients, private, strict=True)):
+        z_priv = c.model.encode(x).double().numpy()
+        z_pub = c.model.encode(public).double().numpy()
+        z_test = c.model.encode(test_x).double().numpy()
+
+        km_test = KMeans(n_clusters=classes, n_init=20, max_iter=300, random_state=seed + 101 * i)
+        repr_test_list.append(cluster_scores(truth, km_test.fit_predict(z_test), classes))
+
+        km_pp = KMeans(n_clusters=classes, n_init=20, max_iter=300, random_state=seed + 101 * i).fit(
+            np.vstack([z_priv, z_pub])
+        )
+        priv_pub_list.append(cluster_scores(truth, km_pp.predict(z_test), classes))
+
+        if fits[i] is not None:
+            delivered_proto_list.append(
+                cluster_scores(truth, distances(z_test, fits[i][0]).argmin(axis=1), classes)
+            )
+        if private_labels is not None and last_consensus is not None:
+            cons_centers, _ = fit_consensus_anchored_clusters(
+                c, x, public, last_consensus, anchor_weight=anchor_weight, em_steps=5,
+            )
+            glob_cons_preds.append(distances(z_priv, cons_centers).argmin(axis=1))
+
+    out = dict(
+        repr_test=_summarize_metric_list(repr_test_list),
+        priv_pub_kmeans=_summarize_metric_list(priv_pub_list),
+    )
+    if delivered_proto_list:
+        out['delivered_proto'] = _summarize_metric_list(delivered_proto_list)
+    if glob_cons_preds:
+        pooled_y = np.concatenate(private_labels)
+        gp = cluster_scores(pooled_y, np.concatenate(glob_cons_preds), classes)
+        out['global_private_consensus'] = dict(
+            acc_pct=100.0 * float(gp['acc']),
+            nmi=float(gp['nmi']),
+            ari=float(gp['ari']),
+        )
+    return out
+
+
 def train_case(method, seed, partition, cfg, models, inputs, assessment, edges, ledger,
-               public_truth, anchor_weight=1.0, global_period=5, coverage_threshold=COVERAGE_THRESHOLD):
+               public_truth, anchor_weight=1.0, global_period=5, coverage_threshold=COVERAGE_THRESHOLD,
+               public_distill_lr=None, public_ae_anchor=None, private_labels=None):
     if method not in METHODS:
         raise ValueError(f'Unknown method: {method}')
+    if public_distill_lr is None:
+        public_distill_lr = PRIMARY_PUBLIC_DISTILL_LR if method == PRIMARY_METHOD else LEGACY_PUBLIC_DISTILL_LR
+    if public_ae_anchor is None:
+        public_ae_anchor = (method == PRIMARY_METHOD)
     private, public = inputs['private'], inputs['public']
     clients = [Client(m, x, cfg, i) for i, (m, x) in enumerate(zip(models, private, strict=True))]
     initial = dict(
@@ -374,7 +443,7 @@ def train_case(method, seed, partition, cfg, models, inputs, assessment, edges, 
     last_consensus = None
     wire = ExtendedStatelessWire(ledger)
     extra_pairs = RoutedPairs(ledger)
-    pub_adam = [torch.optim.Adam(c.model.encoder.parameters(), lr=0.001) for c in clients]
+    pub_adam = [torch.optim.Adam(c.model.encoder.parameters(), lr=public_distill_lr) for c in clients]
     mom_enc = [copy.deepcopy(c.model.encoder).requires_grad_(False) for c in clients]
     checkpoints = evaluation_rounds(cfg['rounds'])
     rows, evaluations, telemetry, center_choices = [], [], [], []
@@ -382,9 +451,14 @@ def train_case(method, seed, partition, cfg, models, inputs, assessment, edges, 
     def evaluate(rnd, membership_arrays=None):
         diag = (diagnose_public_teacher(membership_arrays, last_consensus, public_truth, edges, cfg['classes'])
                 if membership_arrays is not None else None)
+        decoupled = evaluate_decoupled(
+            clients, private, public, assessment, fits, last_consensus,
+            seed, anchor_weight, private_labels=private_labels,
+        )
         evaluations.append(dict(
             round=rnd,
             clients=[c.evaluate(x, assessment) for c, x in zip(clients, private, strict=True)],
+            decoupled=decoupled,
             traffic=ledger.snapshot(),
             public_diag=diag,
         ))
@@ -395,6 +469,14 @@ def train_case(method, seed, partition, cfg, models, inputs, assessment, edges, 
         for c, x in zip(clients, private, strict=True):
             c.update_private(x, batches(len(x), cfg['ae_batch_size'],
                                         np.random.SeedSequence([seed, 1610, c.index, rnd])))
+            if public_ae_anchor:
+                for pids in batches(len(public), cfg['ae_batch_size'],
+                                    np.random.SeedSequence([seed, 2610, c.index, rnd])):
+                    c.reconstruction_optimizer.zero_grad(set_to_none=True)
+                    hidden = F.relu(c.model.encoder.linear(public[pids]))
+                    rec = F.mse_loss(torch.sigmoid(c.decoder(hidden)), public[pids])
+                    rec.backward()
+                    c.reconstruction_optimizer.step()
 
         local_refresh = (rnd - 1) % CENTER_PERIOD == 0
         global_refresh = (rnd - 1) % global_period == 0
@@ -565,7 +647,8 @@ def train_case(method, seed, partition, cfg, models, inputs, assessment, edges, 
 
 def worker(task):
     (seed, partition, method, data_dir, out, rounds, period, anchor_weight,
-     global_period, coverage_threshold, smoke, manifest_sha, resume) = task
+     global_period, coverage_threshold, public_distill_lr, public_ae_anchor,
+     smoke, manifest_sha, resume) = task
     with threadpool_limits(1):
         cfg = dict(cold_config(seed, smoke), public_encoder_lr=.1, rounds=rounds, max_bytes=120_000_000)
         dataset = load_images(data_dir, False, smoke)
@@ -575,6 +658,7 @@ def worker(task):
         else:
             models, inputs, assessment, provenance = prepare(cfg, partition, dataset)
         public_truth = dataset[1][provenance['ids']['public']].numpy()
+        private_labels = [dataset[1][pids].numpy() for pids in provenance['ids']['private']]
         path = out / 'runs' / f'{seed}_{partition}_{method}.json'
         receipt = path.with_suffix('.sha256.json')
         if resume and path.exists() and receipt.exists():
@@ -590,7 +674,8 @@ def worker(task):
         run = train_case(
             method, seed, partition, cfg, models, inputs, assessment, edges, ledger,
             public_truth, anchor_weight=anchor_weight, global_period=global_period,
-            coverage_threshold=coverage_threshold,
+            coverage_threshold=coverage_threshold, public_distill_lr=public_distill_lr,
+            public_ae_anchor=public_ae_anchor, private_labels=private_labels,
         )
         bound = None
         if method == 'anchored_stateless':
@@ -639,6 +724,11 @@ def save_reports(out, runs):
             enc = [c['encoder'] for c in ev['clients']]
             nt = [n for n in run['node_traffic'] if n['round'] == ev['round']]
             diag = ev['public_diag'] or {}
+            dec = ev.get('decoupled') or {}
+            rt = dec.get('repr_test') or {}
+            pp = dec.get('priv_pub_kmeans') or {}
+            pr = dec.get('delivered_proto') or {}
+            gp = dec.get('global_private_consensus') or {}
             curves.append(dict(
                 **ctx,
                 round=ev['round'],
@@ -651,6 +741,15 @@ def save_reports(out, runs):
                 worst_acc_pct=100.0 * min(c['acc'] for c in enc),
                 nmi=float(np.mean([c['nmi'] for c in enc])),
                 ari=float(np.mean([c['ari'] for c in enc])),
+                repr_test_acc_pct=rt.get('acc_pct'),
+                repr_test_worst_acc_pct=rt.get('worst_acc_pct'),
+                repr_test_nmi=rt.get('nmi'),
+                repr_test_ari=rt.get('ari'),
+                priv_pub_acc_pct=pp.get('acc_pct'),
+                priv_pub_worst_acc_pct=pp.get('worst_acc_pct'),
+                delivered_proto_acc_pct=pr.get('acc_pct'),
+                delivered_proto_worst_acc_pct=pr.get('worst_acc_pct'),
+                global_private_acc_pct=gp.get('acc_pct'),
                 public_co_top_prec=diag.get('public_co_top_prec'),
                 public_co_gap=diag.get('public_co_gap'),
                 cross_client_slot_agree=diag.get('cross_client_slot_agree'),
@@ -675,6 +774,15 @@ def save_reports(out, runs):
             worst_acc_pct=last['worst_acc_pct'],
             nmi=last['nmi'],
             ari=last['ari'],
+            repr_test_acc_pct=last['repr_test_acc_pct'],
+            repr_test_worst_acc_pct=last['repr_test_worst_acc_pct'],
+            repr_test_nmi=last['repr_test_nmi'],
+            repr_test_ari=last['repr_test_ari'],
+            priv_pub_acc_pct=last['priv_pub_acc_pct'],
+            priv_pub_worst_acc_pct=last['priv_pub_worst_acc_pct'],
+            delivered_proto_acc_pct=last['delivered_proto_acc_pct'],
+            delivered_proto_worst_acc_pct=last['delivered_proto_worst_acc_pct'],
+            global_private_acc_pct=last['global_private_acc_pct'],
             bytes=last['bytes'],
             consensus_up_bytes=run['consensus_up_bytes'],
             consensus_down_bytes=run['consensus_down_bytes'],
@@ -738,6 +846,9 @@ def save_reports(out, runs):
         co_precs = [r['public_co_top_prec'] for r in same if r['public_co_top_prec'] is not None]
         slot_agrees = [r['cross_client_slot_agree'] for r in same if r['cross_client_slot_agree'] is not None]
         pub_aris = [r['consensus_pub_ari'] for r in same if r['consensus_pub_ari'] is not None]
+        def _opt_mean(key):
+            vals = [r[key] for r in same if r.get(key) is not None]
+            return float(np.mean(vals)) if vals else None
         aggregate.append(dict(
             partition=partition,
             method=method,
@@ -746,6 +857,15 @@ def save_reports(out, runs):
             mean_worst_acc_pct=float(np.mean([r['worst_acc_pct'] for r in same])),
             mean_nmi=float(np.mean([r['nmi'] for r in same])),
             mean_ari=float(np.mean([r['ari'] for r in same])),
+            mean_repr_test_acc_pct=_opt_mean('repr_test_acc_pct'),
+            mean_repr_test_worst_acc_pct=_opt_mean('repr_test_worst_acc_pct'),
+            mean_repr_test_nmi=_opt_mean('repr_test_nmi'),
+            mean_repr_test_ari=_opt_mean('repr_test_ari'),
+            mean_priv_pub_acc_pct=_opt_mean('priv_pub_acc_pct'),
+            mean_priv_pub_worst_acc_pct=_opt_mean('priv_pub_worst_acc_pct'),
+            mean_delivered_proto_acc_pct=_opt_mean('delivered_proto_acc_pct'),
+            mean_delivered_proto_worst_acc_pct=_opt_mean('delivered_proto_worst_acc_pct'),
+            mean_global_private_acc_pct=_opt_mean('global_private_acc_pct'),
             mean_bytes=float(np.mean([r['bytes'] for r in same])),
             mean_consensus_up_bytes=float(np.mean([r['consensus_up_bytes'] for r in same])),
             mean_consensus_down_bytes=float(np.mean([r['consensus_down_bytes'] for r in same])),
@@ -774,10 +894,12 @@ def save_reports(out, runs):
     ))
     print('Completed consensus-anchored study:', out, flush=True)
     for row in aggregate:
+        rt_s = f"{row['mean_repr_test_acc_pct']:.2f}%" if row['mean_repr_test_acc_pct'] is not None else 'n/a'
+        pr_s = f"{row['mean_delivered_proto_acc_pct']:.2f}%" if row['mean_delivered_proto_acc_pct'] is not None else 'n/a'
         print(
-            f"  {row['partition']:13s} {row['method']:22s} "
-            f"ACC={row['mean_acc_pct']:.2f}% worst={row['mean_worst_acc_pct']:.2f}% "
-            f"ARI={row['mean_ari']:.3f} coP={row['mean_co_top_prec']:.3f} bytes={row['mean_bytes']:.0f}",
+            f"  {row['partition']:13s} {row['method']:34s} "
+            f"repr_test={rt_s} proto={pr_s} legacy={row['mean_acc_pct']:.2f}% "
+            f"bytes={row['mean_bytes']:.0f}",
             flush=True,
         )
 
@@ -793,6 +915,10 @@ def main():
     p.add_argument('--anchor-weight', type=float,
                    help='Public sample weight. Defaults to 0.25 for adaptive KNN and 1.0 for the fixed controls.')
     p.add_argument('--coverage-threshold', type=float, default=COVERAGE_THRESHOLD)
+    p.add_argument('--public-distill-lr', type=float,
+                   help='Public distillation Adam lr. Defaults to 1e-4 for primary v2_nearest and 1e-3 for legacy controls.')
+    p.add_argument('--public-ae-anchor', action=argparse.BooleanOptionalAction, default=None,
+                   help='Enable/disable zero-communication local public-pool AE reconstruction. Defaults to enabled for primary v2_nearest.')
     p.add_argument('--seeds', default='1501,1502')
     p.add_argument('--partitions', default='iid,dirichlet_0.1')
     p.add_argument('--methods', default=PRIMARY_METHOD)
@@ -804,6 +930,8 @@ def main():
         p.error('Invalid numeric options')
     if a.anchor_weight is not None and not (np.isfinite(a.anchor_weight) and a.anchor_weight > 0):
         p.error('--anchor-weight must be positive and finite')
+    if a.public_distill_lr is not None and not (np.isfinite(a.public_distill_lr) and a.public_distill_lr > 0):
+        p.error('--public-distill-lr must be positive and finite')
     if not 0 <= a.coverage_threshold <= 1:
         p.error('--coverage-threshold must be between 0 and 1')
     if a.synthetic and a.rounds > 10:
@@ -821,6 +949,16 @@ def main():
     anchor_weights = {
         method: a.anchor_weight if a.anchor_weight is not None
         else (ADAPTIVE_ANCHOR_WEIGHT if method in ADAPTIVE_METHODS else 1.0)
+        for method in methods
+    }
+    public_distill_lrs = {
+        method: a.public_distill_lr if a.public_distill_lr is not None
+        else (PRIMARY_PUBLIC_DISTILL_LR if method == PRIMARY_METHOD else LEGACY_PUBLIC_DISTILL_LR)
+        for method in methods
+    }
+    public_ae_anchors = {
+        method: a.public_ae_anchor if a.public_ae_anchor is not None
+        else (method == PRIMARY_METHOD)
         for method in methods
     }
     out, data_dir = a.output.resolve(), a.data_dir.resolve()
@@ -843,6 +981,8 @@ def main():
         global_period=a.global_period,
         anchor_weights=anchor_weights,
         coverage_threshold=a.coverage_threshold,
+        public_distill_lrs=public_distill_lrs,
+        public_ae_anchors=public_ae_anchors,
         synthetic=a.synthetic,
         data_dir=None if a.synthetic else str(data_dir),
         sources=sources,
@@ -859,7 +999,8 @@ def main():
 
     tasks = [
         (s, part, m, data_dir, out, a.rounds, a.rotation_period, anchor_weights[m],
-         a.global_period, a.coverage_threshold, a.synthetic, sha(marker), a.resume)
+         a.global_period, a.coverage_threshold, public_distill_lrs[m], public_ae_anchors[m],
+         a.synthetic, sha(marker), a.resume)
         for s, part, m in itertools.product(seeds, parts, methods)
     ]
     if a.jobs == 1 or len(tasks) == 1:
