@@ -84,14 +84,12 @@ $$
 
 ---
 
-## 三、解耦评估口径与通信上界
+## 三、双指标评估口径与通信上界
 
-为避免单端纯私有拟合 `fit(private[c]) -> predict(test)` 在 `dirichlet_0.1` 下因缺类产生的 55%–64% 硬上限，主入口同时输出四项解耦指标（并保留旧 `legacy_private` 列作历史兼容）：
+主表统一仅展示两项核心指标（其余诊断与历史指标完整保留在输出 CSV 中）：
 
-- **`repr_test`**：冻结各端编码器在完整 10 类测试集（2,000 张）上做 `KMeans(K=10, n_init=20)` 评估纯表征聚类质量；
-- **`priv_pub_kmeans`**：在客户端本地可见的 `private[c] ∪ public` 上拟合 `KMeans(K=10, n_init=20)` 预测 `test`（零测试集泄露）；
-- **`delivered_proto`**：直接用各端实时交付原型 `fits[i]` 预测 `test`（零测试集泄露）；
-- **`global_private_consensus`**：各端用公共共识锚定原型对全部 3,000 私有样本打标并全局做单次 Hungarian 匹配。
+- **`repr_test`（表征聚类）**：冻结各端编码器在完整 10 类测试集（2,000 张）上做 `KMeans(K=10, n_init=20)`，报告 `ACC / ARI`；
+- **`delivered_proto`（交付聚类）**：零测试集接触，直接用各端实时交付原型 `fits[i]` 预测 `test`，报告 `NMI / ARI`。
 
 | 项目 | 数值与说明 |
 | --- | --- |

@@ -1,0 +1,18 @@
+{
+  "rounds": 150,
+  "seeds": [
+    1501,
+    1502
+  ],
+  "scenarios": [
+    "iid",
+    "dirichlet_0.1",
+    "long_tail"
+  ],
+  "backbone": "2-tier heterogeneous Conv2 (small: 16-32 d=32, large: 24-48 d=64, k=5, GN4)",
+  "device": "NVIDIA GeForce RTX 4070 Laptop GPU (CUDA)",
+  "files": {
+    "summary.csv": "9d3c4dace89e54cb57fc879cb9df1efe05e65133bd76a71562490c95791ed026",
+    "aggregate.csv": "9c8f9a916e6e70219a0f4b14fb14fb87d313c92c83aa7eb74dd4ef7bba08d5e9"
+  }
+}
