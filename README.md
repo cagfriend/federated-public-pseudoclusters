@@ -2,7 +2,9 @@
 
 本仓库研究**无需先验簇数 $K$、无标签、模型结构异构与样本容量异构（250 / 500 / 750）**下的联邦聚类。六个客户端利用共享的 512 张无标签公共图像传递关系教师，协调端每 10 轮轮换，通信量按应用层实际序列化字节计量（严格上界 `< 120 MB`）。
 
-- **当前主方法（自适应簇数）**：**Adaptive-K 公共共识锚定协议**，入口为 [unknown_k_baseline.py](experiments/public_consensus_kmeans/unknown_k_baseline.py)（[方法与公式](docs/UNKNOWN_K_BASELINE.md)）。无需预先给定 $K$，在表征聚类与终端原型交付上均已追平甚至反超已知 $K=10$ 方法，且通信更低。
+- **当前主方法（自适应簇数）**：**Adaptive-K 公共共识锚定协议**，无需预先给定 $K$，包含两套主干入口：
+  - **双档异构卷积 + 本地自监督（推荐，`Conv2` + `L4_simclr_vicreg`）**：入口为 [adaptive_k_conv_ssl.py](experiments/public_consensus_kmeans/adaptive_k_conv_ssl.py)（支持 CUDA/CPU）。小端 `16-32, d=32` / 大端 `24-48, d=64`，本地采用强几何增强 SimCLR + `0.5 * VICReg(var+cov)`，联邦阶段采用延迟选 $K$ 窗口 `W={40,45,50}` 与余弦退火蒸馏学习率 `2.5e-4 -> 1.25e-5`，150 轮即达 `90.2%–91.9%` 表征聚类（`~33.8 MB`）。
+  - **浅层异构单层 MLP（历史主干对照，`128 / 256`）**：入口为 [unknown_k_baseline.py](experiments/public_consensus_kmeans/unknown_k_baseline.py)（[方法与公式](docs/UNKNOWN_K_BASELINE.md)），300 轮在表征聚类与终端原型交付上均追平甚至反超已知 $K=10$ 方法，且通信更低。
 - **固定 $K$ 参照方法（完整保留）**：**Adaptive Consensus v2（最近中心分配）**，入口为 [consensus_study.py](experiments/public_consensus_kmeans/consensus_study.py)（[方法与公式](docs/ADAPTIVE_KNN_CONSENSUS.md)），作为已知 $K=10$ 的配对对照保留。
 
 ## 主方法流程（Adaptive-K 协议）
@@ -50,30 +52,27 @@
 
 [浅层 MLP 300 轮完整归档（含全部辅助指标与曲线）](outputs/mnist_v2_decoupled_lr1e4/results_300/README.md)
 
-### 表 2：双档异构卷积 `Conv2` + 本地 SSL 先导对照（小端 `16-32, d=32` / 大端 `24-48, d=64`，150 轮 CUDA）
+### 表 2：双档异构卷积 `Conv2` + 本地 SSL（小端 `16-32, d=32` / 大端 `24-48, d=64`，150 轮 CUDA）
 
 | 场景 | 本地方法 × 模式（估计 $K$） | 表征聚类 ACC（最差端）/ ARI | 交付聚类 NMI / ARI | 通信 (MB) |
 | --- | --- | ---: | ---: | ---: |
-| **IID 随机池** | `L2_simclr_strong` · `Local` | 86.75% (84.50%) / `0.738` | — | 0.00 |
-| | `L2_simclr_strong` · `Adaptive-K` (`[16, 11]`) | 79.83% (78.25%) / `0.653` | `0.663 / 0.553` | 30.09 |
-| | `L3_simclr_ae` · `Local` | 88.02% (86.33%) / `0.763` | — | 0.00 |
-| | `L3_simclr_ae` · `Adaptive-K` (`[15, 13]`) | 84.88% (84.45%) / `0.770` | `0.768 / 0.669` | 34.22 |
-| | `L4_simclr_vicreg` · `Local` | 89.36% (86.93%) / `0.786` | — | 0.00 |
-| | **`L4_simclr_vicreg` · `Adaptive-K` (`[16, 13]`)** | **93.03% (92.63%) / `0.858`** | **`0.796 / 0.710`** | **35.03** |
-| **Dirichlet 0.1 随机池** | `L2_simclr_strong` · `Local` | 84.34% (78.88%) / `0.705` | — | 0.00 |
-| | `L2_simclr_strong` · `Adaptive-K` (`[16, 14]`) | 73.63% (72.48%) / `0.609` | `0.633 / 0.513` | 30.47 |
-| | `L3_simclr_ae` · `Local` | 85.00% (**80.88%**) / `0.718` | — | 0.00 |
-| | `L3_simclr_ae` · `Adaptive-K` (`[16, 15]`) | 78.00% (76.55%) / `0.692` | `0.704 / 0.578` | 33.95 |
-| | `L4_simclr_vicreg` · `Local` | **86.09%** (79.58%) / **`0.749`** | — | 0.00 |
-| | **`L4_simclr_vicreg` · `Adaptive-K` (`[16, 10]`)** | 78.00% (76.83%) / `0.703` | **`0.733 / 0.619`** | **35.08** |
-| **Dirichlet 0.1 长尾池** | `L2_simclr_strong` · `Local` | 84.22% (79.80%) / `0.700` | — | 0.00 |
-| | `L2_simclr_strong` · `Adaptive-K` (`[5, 12]`) | 64.09% (62.20%) / `0.484` | `0.493 / 0.289` | 31.40 |
-| | `L3_simclr_ae` · `Local` | 84.38% (**80.63%**) / `0.706` | — | 0.00 |
-| | `L3_simclr_ae` · `Adaptive-K` (`[8, 12]`) | 78.22% (76.83%) / `0.649` | `0.572 / 0.408` | 34.28 |
-| | `L4_simclr_vicreg` · `Local` | **85.44%** (76.13%) / **`0.736`** | — | 0.00 |
-| | **`L4_simclr_vicreg` · `Adaptive-K` (`[9, 15]`)** | 77.20% (**76.25%**) / `0.700` | **`0.634 / 0.479`** | **34.70** |
+| **IID 随机池** | `L2_simclr_strong` · `Local` | 86.75% (84.50%) / `0.738` | — | 0.01 |
+| | `L3_simclr_ae` · `Local` | 88.02% (86.33%) / `0.763` | — | 0.01 |
+| | `L4_simclr_vicreg` · `Local` | 89.36% (86.93%) / `0.786` | — | 0.01 |
+| | `L4_simclr_vicreg` · `Adaptive-K` (`[16, 13]`, 恒定 `1e-4`, `W25`) | **93.03% (92.63%) / `0.858`** | `0.796 / 0.710` | 35.03 |
+| | **推荐：`L4_simclr_vicreg` · `Adaptive-K` (`[12, 12]`, 余弦 `2.5e-4`, `W50`)** | 91.92% (90.85%) / `0.837` | **`0.797 / 0.719`** | **33.73** |
+| **Dirichlet 0.1 随机池** | `L2_simclr_strong` · `Local` | 84.34% (78.88%) / `0.705` | — | 0.01 |
+| | `L3_simclr_ae` · `Local` | 85.00% (80.88%) / `0.718` | — | 0.01 |
+| | `L4_simclr_vicreg` · `Local` | 86.09% (79.58%) / `0.749` | — | 0.01 |
+| | `L4_simclr_vicreg` · `Adaptive-K` (`[16, 10]`, 恒定 `1e-4`, `W25`) | 78.00% (76.83%) / `0.703` | **`0.733 / 0.619`** | 35.08 |
+| | **推荐：`L4_simclr_vicreg` · `Adaptive-K` (`[16, 10]`, 余弦 `2.5e-4`, `W50`)** | **90.24% (86.18%) / `0.806`** | `0.720 / 0.610` | **34.04** |
+| **Dirichlet 0.1 长尾池** | `L2_simclr_strong` · `Local` | 84.22% (79.80%) / `0.700` | — | 0.01 |
+| | `L3_simclr_ae` · `Local` | 84.38% (80.63%) / `0.706` | — | 0.01 |
+| | `L4_simclr_vicreg` · `Local` | **85.44%** (76.13%) / `0.736` | — | 0.01 |
+| | `L4_simclr_vicreg` · `Adaptive-K` (`[9, 15]`, 恒定 `1e-4`, `W25`) | 77.20% (76.25%) / `0.700` | `0.634 / 0.479` | 34.70 |
+| | **推荐：`L4_simclr_vicreg` · `Adaptive-K` (`[10, 15]`, 余弦 `2.5e-4`, `W50`)** | 83.10% (**81.47%**) / **`0.740`** | **`0.651 / 0.499`** | **33.53** |
 
-[Conv2 + SSL 150 轮完整归档（含全部辅助指标）](outputs/mnist_conv_ssl_pilot/results_150/README.md)
+[Conv2 + SSL 150 轮完整归档（含全部先导对照与辅助指标）](outputs/mnist_conv_ssl_pilot/results_150/README.md)
 
 ## 复现
 
@@ -83,7 +82,16 @@
 python -B -m pytest experiments/public_consensus_kmeans/ -q --import-mode=importlib
 ```
 
-运行主方法（自适应 $K$，3 场景 × 2 种子 × 300 轮）：
+运行双档异构卷积 `Conv2` + `L4_simclr_vicreg` + `Adaptive-K`（推荐配置，支持 `--mode adaptive_k` / `--mode local` 与 `--device cuda`）：
+
+```powershell
+python -B -m experiments.public_consensus_kmeans.adaptive_k_conv_ssl `
+  --data-dir <MNIST_DATA_ROOT> --output <EMPTY_DIR> `
+  --mode adaptive_k --device cuda --rounds 150 `
+  --seeds 1501 1502 --scenarios iid dirichlet_0.1 long_tail
+```
+
+运行浅层 MLP 自适应 $K$ 主方法（3 场景 × 2 种子 × 300 轮）：
 
 ```powershell
 python -B -m experiments.public_consensus_kmeans.unknown_k_baseline `
