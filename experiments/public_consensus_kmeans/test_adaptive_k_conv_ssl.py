@@ -9,6 +9,7 @@ from experiments.mnist_cold_start.run import config as cold_config
 from experiments.mnist_external_comparison.data import load_images, prepare
 from experiments.public_consensus_kmeans import adaptive_k_conv_ssl as akc
 from experiments.public_consensus_kmeans import consensus_study as cs
+from experiments.public_consensus_kmeans import hetero_l4_cka_control as hcka
 
 
 def test_conv_encoder_tiers_and_strong_augment():
@@ -54,3 +55,10 @@ def test_adaptive_k_conv_ssl_smoke_both_modes():
     assert np.isfinite(last["delivered_proto"]["nmi"]) and np.isfinite(last["delivered_proto"]["ari"])
     pair_events = [e for e in res_fed["network_events"] if e["kind"] == "pairs_up"]
     assert len(pair_events) == 2 * 5
+
+    res_cka = hcka.train(
+        inputs, assessment, dict(cfg, rounds=2, public_batch=16, public_steps=2),
+        device="cpu", private_labels=priv_labels, do_lp=False,
+    )
+    assert res_cka["total_bytes"] > 0
+    assert 0.0 <= res_cka["evaluations"][-1]["repr_test"]["acc_pct"] <= 100.0

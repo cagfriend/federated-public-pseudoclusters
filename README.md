@@ -59,18 +59,21 @@
 | **IID 随机池** | `L2_simclr_strong` · `Local` | 86.75% (84.50%) / `0.738` | — | 0.01 |
 | | `L3_simclr_ae` · `Local` | 88.02% (86.33%) / `0.763` | — | 0.01 |
 | | `L4_simclr_vicreg` · `Local` | 89.36% (86.93%) / `0.786` | — | 0.01 |
+| | `L4_simclr_vicreg` · `Hetero-L4-CKA`（同本地 Linear-CKA 对照） | 88.15% (87.07%) / `0.763` | — | 103.86 |
 | | `L4_simclr_vicreg` · `Adaptive-K` (`[16, 13]`, 恒定 `1e-4`, `W25`) | **93.03% (92.63%) / `0.858`** | `0.796 / 0.710` | 35.03 |
 | | **推荐：`L4_simclr_vicreg` · `Adaptive-K` (`[12, 12]`, 余弦 `2.5e-4`, `W50`)** | 91.92% (90.85%) / `0.837` | **`0.797 / 0.719`** | **33.73** |
 | **Dirichlet 0.1 随机池** | `L2_simclr_strong` · `Local` | 84.34% (78.88%) / `0.705` | — | 0.01 |
 | | `L3_simclr_ae` · `Local` | 85.00% (80.88%) / `0.718` | — | 0.01 |
 | | `L4_simclr_vicreg` · `Local` | 86.09% (79.58%) / `0.749` | — | 0.01 |
+| | `L4_simclr_vicreg` · `Hetero-L4-CKA`（同本地 Linear-CKA 对照） | 85.66% (78.60%) / `0.732` | — | 103.86 |
 | | `L4_simclr_vicreg` · `Adaptive-K` (`[16, 10]`, 恒定 `1e-4`, `W25`) | 78.00% (76.83%) / `0.703` | **`0.733 / 0.619`** | 35.08 |
 | | **推荐：`L4_simclr_vicreg` · `Adaptive-K` (`[16, 10]`, 余弦 `2.5e-4`, `W50`)** | **90.24% (86.18%) / `0.806`** | `0.720 / 0.610` | **34.04** |
 | **Dirichlet 0.1 长尾池** | `L2_simclr_strong` · `Local` | 84.22% (79.80%) / `0.700` | — | 0.01 |
 | | `L3_simclr_ae` · `Local` | 84.38% (80.63%) / `0.706` | — | 0.01 |
-| | `L4_simclr_vicreg` · `Local` | **85.44%** (76.13%) / `0.736` | — | 0.01 |
+| | `L4_simclr_vicreg` · `Local` | 85.44% (76.13%) / `0.736` | — | 0.01 |
+| | `L4_simclr_vicreg` · `Hetero-L4-CKA`（同本地 Linear-CKA 对照） | **86.95%** (79.70%) / **`0.755`** | — | 103.86 |
 | | `L4_simclr_vicreg` · `Adaptive-K` (`[9, 15]`, 恒定 `1e-4`, `W25`) | 77.20% (76.25%) / `0.700` | `0.634 / 0.479` | 34.70 |
-| | **推荐：`L4_simclr_vicreg` · `Adaptive-K` (`[10, 15]`, 余弦 `2.5e-4`, `W50`)** | 83.10% (**81.47%**) / **`0.740`** | **`0.651 / 0.499`** | **33.53** |
+| | **推荐：`L4_simclr_vicreg` · `Adaptive-K` (`[10, 15]`, 余弦 `2.5e-4`, `W50`)** | 83.10% (**81.47%**) / `0.740` | **`0.651 / 0.499`** | **33.53** |
 
 [Conv2 + SSL 150 轮完整归档（含全部先导对照与辅助指标）](outputs/mnist_conv_ssl_pilot/results_150/README.md)
 
@@ -89,6 +92,14 @@ python -B -m experiments.public_consensus_kmeans.adaptive_k_conv_ssl `
   --data-dir <MNIST_DATA_ROOT> --output <EMPTY_DIR> `
   --mode adaptive_k --device cuda --rounds 150 `
   --seeds 1501 1502 --scenarios iid dirichlet_0.1 long_tail
+```
+
+运行同本地强对照 `Hetero-L4-CKA`（`L4_simclr_vicreg` + Hetero-SSFL Linear-CKA）：
+
+```powershell
+python -B -m experiments.public_consensus_kmeans.hetero_l4_cka_control `
+  --data-dir <MNIST_DATA_ROOT> --output <EMPTY_DIR> `
+  --device cuda --rounds 150 --seeds 1501 1502 --scenarios iid dirichlet_0.1 long_tail
 ```
 
 运行浅层 MLP 自适应 $K$ 主方法（3 场景 × 2 种子 × 300 轮）：
