@@ -4,9 +4,10 @@ Combines:
   - 2-tier heterogeneous Conv2 encoders (small: 16-32 d=32, large: 24-48 d=64, k=5, GroupNorm)
   - Local L4_simclr_vicreg objective on private[c] U public (strong affine+cutout augmentation,
     NT-Xent T=0.2 + 0.5 * VICReg var/cov regularization, AdamW 1e-3 -> 1e-5 cosine)
-  - Primary Adaptive-K protocol (K-free geometry KL warmup, spectral peak>=0.7 selection at
-    W={40,45,50}, public-anchored prototypes every 5 rounds, de-backgrounded co-cluster
-    modulated KL with cosine pub_lr 2.5e-4 -> 1.25e-5, rotating coordinator ledger)
+  - Primary Adaptive-K protocol (K-free geometry KL warmup, Top-5 mutual-heavy consensus
+    graph with spectral peak>=0.7 selection and Ward clustering at W={40,45,50},
+    public-anchored prototypes every 5 rounds, gentle de-backgrounded co-cluster
+    modulation co_weight=0.25 with cosine pub_lr 2.5e-4 -> 1.25e-5, rotating coordinator)
 
 Supports --mode adaptive_k (default) and --mode local (zero-communication baseline).
 """
@@ -21,7 +22,7 @@ import numpy as np
 import torch
 from scipy.linalg import eigh
 from scipy.sparse.csgraph import laplacian
-from sklearn.cluster import KMeans
+from sklearn.cluster import AgglomerativeClustering, KMeans
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import adjusted_rand_score, normalized_mutual_info_score
 from torch import nn
@@ -36,6 +37,9 @@ from experiments.public_consensus_kmeans import unknown_k_baseline as uk
 DEFAULT_ROUNDS = 150
 DEFAULT_SELECT_ROUNDS = (40, 45, 50)
 DEFAULT_PEAK_ALPHA = 0.7
+DEFAULT_KNN = 5
+DEFAULT_MUTUAL_WEIGHT = 0.75
+DEFAULT_CO_WEIGHT = 0.25
 DEFAULT_PUB_LR = 2.5e-4
 DEFAULT_LOCAL_LR = 1e-3
 DEFAULT_VICREG_WEIGHT = 0.5
@@ -160,8 +164,8 @@ def vicreg_var_cov_loss(z: torch.Tensor, gamma: float = 1.0) -> torch.Tensor:
 
 
 @torch.no_grad()
-def five_view_top8(model: ConvClientModel, public_dev: torch.Tensor) -> np.ndarray:
-    """5-view 1px shift averaged Top-8 public neighbor indices on target device."""
+def five_view_topk(model: ConvClientModel, public_dev: torch.Tensor, k_nn: int = DEFAULT_KNN) -> np.ndarray:
+    """5-view 1px shift averaged Top-k public neighbor indices on target device."""
     model.eval()
     imgs = public_dev.reshape(-1, 1, 28, 28)
     padded = F.pad(imgs, (1, 1, 1, 1), mode="constant", value=0.0)
@@ -177,7 +181,53 @@ def five_view_top8(model: ConvClientModel, public_dev: torch.Tensor) -> np.ndarr
     z = F.normalize(z, dim=1, eps=1e-12)
     sim = z @ z.T
     sim.fill_diagonal_(-1e9)
-    return torch.topk(sim, k=8, dim=1, largest=True, sorted=True).indices.cpu().numpy().astype(np.int64)
+    return torch.topk(sim, k=k_nn, dim=1, largest=True, sorted=True).indices.cpu().numpy().astype(np.int64)
+
+
+def mutual_heavy_consensus_graph(graphs, mut_weight: float = DEFAULT_MUTUAL_WEIGHT) -> np.ndarray:
+    """LOO-agreement weighted mutual-heavy kNN consensus affinity graph."""
+    count = len(graphs[0])
+    num_clients = len(graphs)
+    width = graphs[0].shape[1]
+    rows = np.arange(count)[:, None]
+    rank_weight = np.arange(width, 0, -1, dtype=np.float64)
+
+    client_sym, client_mut, client_bin = [], [], []
+    for graph in graphs:
+        directed = np.zeros((count, count), dtype=np.float64)
+        np.add.at(directed, (rows, graph), 2.0 * rank_weight)
+        np.add.at(directed, (graph, rows), rank_weight)
+        np.fill_diagonal(directed, 0.0)
+        client_sym.append(0.5 * (directed + directed.T))
+
+        rank_mat = np.zeros((count, count), dtype=np.float64)
+        rank_mat[rows, graph] = rank_weight
+        client_mut.append(np.minimum(rank_mat, rank_mat.T))
+
+        undir = np.zeros((count, count), dtype=np.float64)
+        undir[rows, graph] = 1.0
+        client_bin.append(np.maximum(undir, undir.T))
+
+    flat_norm = [m.ravel() / max(float(np.linalg.norm(m.ravel())), 1e-12) for m in client_sym]
+    total_norm = sum(flat_norm)
+    weights = []
+    for vec in flat_norm:
+        loo = total_norm - vec
+        sim = max(float(np.dot(vec, loo) / max(float(np.linalg.norm(loo)), 1e-12)), 0.0)
+        weights.append(sim * sim)
+    w_sum = sum(weights)
+    weights = [w / w_sum for w in weights] if w_sum > 0.0 else [1.0 / num_clients] * num_clients
+
+    support = sum(client_bin)
+    min_support = 2.0 if num_clients >= 2 else 1.0
+    total_mut = sum(w * mat for w, mat in zip(weights, client_mut))
+    total_sym = sum(w * mat for w, mat in zip(weights, client_sym)) * (support >= min_support)
+
+    mut_scale = max(float(total_mut.max()), 1.0)
+    sym_scale = max(float(total_sym.max()), 1.0)
+    combined = mut_weight * (total_mut / mut_scale) + (1.0 - mut_weight) * (total_sym / sym_scale) + 1e-4
+    np.fill_diagonal(combined, 0.0)
+    return combined
 
 
 @torch.no_grad()
@@ -305,6 +355,9 @@ def train(
     device: torch.device | str = "auto",
     select_rounds: tuple[int, ...] = DEFAULT_SELECT_ROUNDS,
     peak_alpha: float = DEFAULT_PEAK_ALPHA,
+    k_nn: int = DEFAULT_KNN,
+    mut_weight: float = DEFAULT_MUTUAL_WEIGHT,
+    co_weight: float = DEFAULT_CO_WEIGHT,
     pub_lr: float = DEFAULT_PUB_LR,
     local_lr: float = DEFAULT_LOCAL_LR,
     vicreg_weight: float = DEFAULT_VICREG_WEIGHT,
@@ -385,19 +438,19 @@ def train(
             if rnd in select_rounds:
                 graphs = []
                 for c in clients:
-                    g_c = five_view_top8(c.model, pub_dev)
+                    g_c = five_view_topk(c.model, pub_dev, k_nn=k_nn)
                     if c.index != ledger.leader:
                         pkt = cs.encode_packet(g_c.astype(np.uint16).view(np.uint8), rnd, c.index, 8)
                         ledger.add(len(pkt), c.index, ledger.leader, "pairs_up")
                     graphs.append(g_c)
-                graph = cs.loo_mutual_knn_consensus_graph(graphs)
+                graph = mutual_heavy_consensus_graph(graphs, mut_weight=mut_weight)
                 evals_lap, evecs_lap = eigh(laplacian(graph, normed=True), subset_by_index=[0, uk.K_MAX])
                 spectra.append(np.diff(evals_lap)[1:uk.K_MAX])
                 if rnd == select_rounds[-1]:
                     k_est = uk.select_k_peak(spectra, peak_alpha=peak_alpha)
                     emb = evecs_lap[:, :k_est]
                     emb = emb / np.maximum(np.linalg.norm(emb, axis=1, keepdims=True), 1e-12)
-                    labels = KMeans(k_est, n_init=10, random_state=seed).fit_predict(emb)
+                    labels = AgglomerativeClustering(n_clusters=k_est, linkage="ward").fit_predict(emb)
                     labels = np.unique(labels, return_inverse=True)[1].astype(np.uint8)
                     if public_truth is not None:
                         pub_ari = float(adjusted_rand_score(public_truth, labels))
@@ -444,7 +497,7 @@ def train(
                     geom = np.mean([geometry[j] for j in peers], axis=0)
                     mass = sum(evidence[j][0] for j in peers)
                     support = sum(evidence[j][1].astype(int) for j in peers)
-                    teacher = geom * (1 + mass / np.maximum(1, support))
+                    teacher = geom * (1.0 + co_weight * (mass / np.maximum(1, support)))
                     teacher /= teacher.sum(1, keepdims=True)
                     code = np.rint(255 * teacher / teacher.max(1, keepdims=True)).astype(np.uint8)
                     if i != ledger.leader:
@@ -470,6 +523,9 @@ def train(
         k=k_est,
         select_rounds=list(select_rounds) if mode == "adaptive_k" else None,
         peak_alpha=peak_alpha if mode == "adaptive_k" else None,
+        k_nn=k_nn if mode == "adaptive_k" else None,
+        mut_weight=mut_weight if mode == "adaptive_k" else None,
+        co_weight=co_weight if mode == "adaptive_k" else None,
         pub_lr=pub_lr if mode == "adaptive_k" else None,
         local_lr=local_lr,
         vicreg_weight=vicreg_weight,
@@ -495,6 +551,9 @@ def main():
     parser.add_argument("--device", choices=("auto", "cpu", "cuda"), default="auto")
     parser.add_argument("--select-rounds", type=int, nargs="+", default=list(DEFAULT_SELECT_ROUNDS))
     parser.add_argument("--peak-alpha", type=float, default=DEFAULT_PEAK_ALPHA)
+    parser.add_argument("--k-nn", type=int, default=DEFAULT_KNN)
+    parser.add_argument("--mut-weight", type=float, default=DEFAULT_MUTUAL_WEIGHT)
+    parser.add_argument("--co-weight", type=float, default=DEFAULT_CO_WEIGHT)
     parser.add_argument("--pub-lr", type=float, default=DEFAULT_PUB_LR)
     args = parser.parse_args()
 
@@ -514,6 +573,9 @@ def main():
                 mode=args.mode, device=dev,
                 select_rounds=tuple(args.select_rounds),
                 peak_alpha=args.peak_alpha,
+                k_nn=args.k_nn,
+                mut_weight=args.mut_weight,
+                co_weight=args.co_weight,
                 pub_lr=args.pub_lr,
                 private_labels=priv_labels,
                 public_truth=public_truth,

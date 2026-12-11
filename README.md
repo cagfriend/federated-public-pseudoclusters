@@ -3,7 +3,7 @@
 本仓库研究**无需先验簇数 $K$、无标签、模型结构异构与样本容量异构（250 / 500 / 750）**下的联邦聚类。六个客户端利用共享的 512 张无标签公共图像传递关系教师，协调端每 10 轮轮换，通信量按应用层实际序列化字节计量（严格上界 `< 120 MB`）。
 
 - **当前主方法（自适应簇数）**：**Adaptive-K 公共共识锚定协议**，无需预先给定 $K$，包含两套主干入口：
-  - **双档异构卷积 + 本地自监督（推荐，`Conv2` + `L4_simclr_vicreg`）**：入口为 [adaptive_k_conv_ssl.py](experiments/public_consensus_kmeans/adaptive_k_conv_ssl.py)（支持 CUDA/CPU）。小端 `16-32, d=32` / 大端 `24-48, d=64`，本地采用强几何增强 SimCLR + `0.5 * VICReg(var+cov)`，联邦阶段采用延迟选 $K$ 窗口 `W={40,45,50}` 与余弦退火蒸馏学习率 `2.5e-4 -> 1.25e-5`，150 轮即达 `90.2%–91.9%` 表征聚类（`~33.8 MB`）。
+  - **双档异构卷积 + 本地自监督（推荐，`Conv2` + `L4_simclr_vicreg`）**：入口为 [adaptive_k_conv_ssl.py](experiments/public_consensus_kmeans/adaptive_k_conv_ssl.py)（支持 CUDA/CPU）。小端 `16-32, d=32` / 大端 `24-48, d=64`，本地采用强几何增强 SimCLR + `0.5 * VICReg(var+cov)`，联邦阶段采用 `Top-5` 互近邻（`0.75`）+ Ward 谱层次划分（`W={40,45,50}`）、余弦退火蒸馏 `2.5e-4 -> 1.25e-5` 与温和共簇权重 `co_weight=0.25`，150 轮在三场景全胜 `Local` 与同本地 `Hetero-L4-CKA`，通信 `< 32 MB`。
   - **浅层异构单层 MLP（历史主干对照，`128 / 256`）**：入口为 [unknown_k_baseline.py](experiments/public_consensus_kmeans/unknown_k_baseline.py)（[方法与公式](docs/UNKNOWN_K_BASELINE.md)），300 轮在表征聚类与终端原型交付上均追平甚至反超已知 $K=10$ 方法，且通信更低。
 - **固定 $K$ 参照方法（完整保留）**：**Adaptive Consensus v2（最近中心分配）**，入口为 [consensus_study.py](experiments/public_consensus_kmeans/consensus_study.py)（[方法与公式](docs/ADAPTIVE_KNN_CONSENSUS.md)），作为已知 $K=10$ 的配对对照保留。
 
@@ -61,19 +61,22 @@
 | | `L4_simclr_vicreg` · `Local` | 89.36% (86.93%) / `0.786` | — | 0.01 |
 | | `L4_simclr_vicreg` · `Hetero-L4-CKA`（同本地 Linear-CKA 对照） | 88.15% (87.07%) / `0.763` | — | 103.86 |
 | | `L4_simclr_vicreg` · `Adaptive-K` (`[16, 13]`, 恒定 `1e-4`, `W25`) | **93.03% (92.63%) / `0.858`** | `0.796 / 0.710` | 35.03 |
-| | **推荐：`L4_simclr_vicreg` · `Adaptive-K` (`[12, 12]`, 余弦 `2.5e-4`, `W50`)** | 91.92% (90.85%) / `0.837` | **`0.797 / 0.719`** | **33.73** |
+| | `L4_simclr_vicreg` · `Adaptive-K` (`[12, 12]`, 余弦 `2.5e-4`, `co=1.0`, `W50`) | 91.92% (90.85%) / `0.837` | **`0.797 / 0.719`** | 33.73 |
+| | **默认统一：`L4_simclr_vicreg` · `Adaptive-K` (`[13, 12]`, `Top-5+Ward`, `co=0.25`)** | 89.50% (87.00%) / `0.788` | `0.773 / 0.692` | **31.81** |
 | **Dirichlet 0.1 随机池** | `L2_simclr_strong` · `Local` | 84.34% (78.88%) / `0.705` | — | 0.01 |
 | | `L3_simclr_ae` · `Local` | 85.00% (80.88%) / `0.718` | — | 0.01 |
 | | `L4_simclr_vicreg` · `Local` | 86.09% (79.58%) / `0.749` | — | 0.01 |
 | | `L4_simclr_vicreg` · `Hetero-L4-CKA`（同本地 Linear-CKA 对照） | 85.66% (78.60%) / `0.732` | — | 103.86 |
 | | `L4_simclr_vicreg` · `Adaptive-K` (`[16, 10]`, 恒定 `1e-4`, `W25`) | 78.00% (76.83%) / `0.703` | **`0.733 / 0.619`** | 35.08 |
-| | **推荐：`L4_simclr_vicreg` · `Adaptive-K` (`[16, 10]`, 余弦 `2.5e-4`, `W50`)** | **90.24% (86.18%) / `0.806`** | `0.720 / 0.610` | **34.04** |
+| | `L4_simclr_vicreg` · `Adaptive-K` (`[16, 10]`, 余弦 `2.5e-4`, `co=1.0`, `W50`) | **90.24% (86.18%) / `0.806`** | `0.720 / 0.610` | 34.04 |
+| | **默认统一：`L4_simclr_vicreg` · `Adaptive-K` (`[16, 10]`, `Top-5+Ward`, `co=0.25`)** | 87.12% (78.88%) / `0.758` | `0.700 / 0.578` | **31.97** |
 | **Dirichlet 0.1 长尾池** | `L2_simclr_strong` · `Local` | 84.22% (79.80%) / `0.700` | — | 0.01 |
 | | `L3_simclr_ae` · `Local` | 84.38% (80.63%) / `0.706` | — | 0.01 |
 | | `L4_simclr_vicreg` · `Local` | 85.44% (76.13%) / `0.736` | — | 0.01 |
-| | `L4_simclr_vicreg` · `Hetero-L4-CKA`（同本地 Linear-CKA 对照） | **86.95%** (79.70%) / **`0.755`** | — | 103.86 |
+| | `L4_simclr_vicreg` · `Hetero-L4-CKA`（同本地 Linear-CKA 对照） | 86.95% (79.70%) / **`0.755`** | — | 103.86 |
 | | `L4_simclr_vicreg` · `Adaptive-K` (`[9, 15]`, 恒定 `1e-4`, `W25`) | 77.20% (76.25%) / `0.700` | `0.634 / 0.479` | 34.70 |
-| | **推荐：`L4_simclr_vicreg` · `Adaptive-K` (`[10, 15]`, 余弦 `2.5e-4`, `W50`)** | 83.10% (**81.47%**) / `0.740` | **`0.651 / 0.499`** | **33.53** |
+| | `L4_simclr_vicreg` · `Adaptive-K` (`[10, 15]`, 余弦 `2.5e-4`, `co=1.0`, `W50`) | 83.10% (**81.47%**) / `0.740` | **`0.651`** / `0.499` | 33.53 |
+| | **默认统一：`L4_simclr_vicreg` · `Adaptive-K` (`[10, 12]`, `Top-5+Ward`, `co=0.25`)** | **86.96%** (79.78%) / `0.753` | `0.647` / **`0.507`** | **31.72** |
 
 [Conv2 + SSL 150 轮完整归档（含全部先导对照与辅助指标）](outputs/mnist_conv_ssl_pilot/results_150/README.md)
 

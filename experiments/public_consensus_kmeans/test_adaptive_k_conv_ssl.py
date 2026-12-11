@@ -48,6 +48,7 @@ def test_adaptive_k_conv_ssl_smoke_both_modes():
         private_labels=priv_labels, public_truth=pub_truth,
     )
     assert res_fed["initial_encoder"] == res_loc["initial_encoder"]
+    assert res_fed["k_nn"] == 5 and res_fed["mut_weight"] == 0.75 and res_fed["co_weight"] == 0.25
     assert 2 <= res_fed["k"] <= 16
     assert sum(res_fed["pool_sizes"]) == len(inputs["public"])
     last = res_fed["evaluations"][-1]

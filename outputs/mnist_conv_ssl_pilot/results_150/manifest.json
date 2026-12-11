@@ -12,18 +12,22 @@
   "backbone": "2-tier heterogeneous Conv2 (small: 16-32 d=32, large: 24-48 d=64, k=5, GN4)",
   "device": "NVIDIA GeForce RTX 4070 Laptop GPU (CUDA)",
   "files": {
-    "summary.csv": "96f276c1dac712a9137f575b38bb5751d4cd34da44600b7c9dd7aeb650c0c176",
-    "aggregate.csv": "ec283e83a6ffeb2dced6175835c05f63bf89f4558fd3863725b7cffd58210d1d"
+    "summary.csv": "15390a8eee438d10a4b325a646f1f9bb42ce03eebc472a791dfcf74449c89fbd",
+    "aggregate.csv": "ce714dd6ca0352ddbeb9999f601a8ed7c1962031eb1724b64ca430771eed14a8"
   },
   "recommended_config": {
     "local_method": "L4_simclr_vicreg",
-    "mode": "Adaptive-K_cos2.5e-4_W50",
+    "mode": "Adaptive-K_W50_co0.25",
     "select_rounds": [
       40,
       45,
       50
     ],
+    "k_nn": 5,
+    "mut_weight": 0.75,
+    "spectral_clustering": "ward",
     "peak_alpha": 0.7,
+    "co_weight": 0.25,
     "pub_lr": 0.00025,
     "pub_lr_min": 1.25e-05,
     "pub_lr_schedule": "cosine"
