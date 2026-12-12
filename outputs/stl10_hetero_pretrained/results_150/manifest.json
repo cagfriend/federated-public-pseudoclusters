@@ -1,0 +1,37 @@
+{
+  "dataset": "STL-10 (6 clients: 300/600/900 x 2 = 3600 private, disjoint public=512 from train, balanced test=2000)",
+  "rounds": 150,
+  "seeds": [
+    1501,
+    1502
+  ],
+  "scenarios": [
+    "iid",
+    "dirichlet_0.1",
+    "long_tail"
+  ],
+  "backbones": {
+    "small_clients_0_1_2": "Frozen ImageNet MobileNetV2 (1280-d) + Adapter (1280->256->64)",
+    "large_clients_3_4_5": "Frozen ImageNet ResNet-18 (512-d) + Adapter (512->256->128)"
+  },
+  "local_objective": "L4_simclr_vicreg (NT-Xent T=0.2 + 0.5*VICReg var/cov, AdamW 1e-3->1e-5)",
+  "adaptive_k_config": {
+    "select_rounds": [
+      40,
+      45,
+      50
+    ],
+    "k_nn": 5,
+    "mut_weight": 0.75,
+    "spectral_clustering": "ward",
+    "peak_alpha": 0.7,
+    "co_weight": 0.25,
+    "pub_lr": 0.00025,
+    "pub_lr_min": 1.25e-05
+  },
+  "device": "NVIDIA GeForce RTX 4070 Laptop GPU (CUDA)",
+  "files": {
+    "summary.csv": "d774718912379237819a370d90d55f98d3d2bfb42cfaa7a3c2e71bd0da39f666",
+    "aggregate.csv": "8e565b6ff2a44bbb190cd6381c7a7990475d2216f1dd9a5ba4f9dd44d71fa2cf"
+  }
+}
