@@ -3,7 +3,9 @@
   "rounds": 150,
   "seeds": [
     1501,
-    1502
+    1502,
+    1503,
+    1504
   ],
   "scenarios": [
     "iid",
@@ -31,7 +33,7 @@
   },
   "device": "NVIDIA GeForce RTX 4070 Laptop GPU (CUDA)",
   "files": {
-    "summary.csv": "d774718912379237819a370d90d55f98d3d2bfb42cfaa7a3c2e71bd0da39f666",
-    "aggregate.csv": "8e565b6ff2a44bbb190cd6381c7a7990475d2216f1dd9a5ba4f9dd44d71fa2cf"
+    "summary.csv": "18c38a0bea57ae573371f68fcbed9db225a387db7b28080ecdc91100d6331dc4",
+    "aggregate.csv": "0e6a58e34f1ceb73bcdc7fa8c12034013a767c9516f3a1cf6bdf5cf4713f60c9"
   }
 }
