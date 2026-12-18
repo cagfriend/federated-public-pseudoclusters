@@ -1,0 +1,25 @@
+{
+  "experiment": "STL-10 Sparse Candidate Sampling Size M Sensitivity Ablation",
+  "dataset": "STL-10 (MobileNetV2 + ResNet-18, 300/600/900 x 2 private, 512 public, 2000 balanced test)",
+  "rounds": 150,
+  "seeds": [
+    1501,
+    1502
+  ],
+  "scenarios": [
+    "iid",
+    "dirichlet_0.1",
+    "long_tail"
+  ],
+  "m_candidates": [
+    32,
+    64,
+    112,
+    128
+  ],
+  "device": "NVIDIA GeForce RTX 4070 Laptop GPU (CUDA)",
+  "files": {
+    "summary.csv": "3e840ced2cd39f823e08015513d322c471601c3f3117efc6b0985ab88baa056e",
+    "aggregate.csv": "70d919456c9b94b3d8625380e338bb5aa5a130184123dbf96a10ef655ff85ab7"
+  }
+}
