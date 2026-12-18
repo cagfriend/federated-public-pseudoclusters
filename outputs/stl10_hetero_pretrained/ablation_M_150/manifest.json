@@ -20,6 +20,8 @@
   "device": "NVIDIA GeForce RTX 4070 Laptop GPU (CUDA)",
   "files": {
     "summary.csv": "3e840ced2cd39f823e08015513d322c471601c3f3117efc6b0985ab88baa056e",
-    "aggregate.csv": "70d919456c9b94b3d8625380e338bb5aa5a130184123dbf96a10ef655ff85ab7"
-  }
+    "aggregate.csv": "70d919456c9b94b3d8625380e338bb5aa5a130184123dbf96a10ef655ff85ab7",
+    "hetero_q8_summary.csv": "22797f1c297fde78fd0e8f5ddc1fd606124f21a33c261c5d17f446dc2d7cd2b2"
+  },
+  "quantized_hetero_control": "Hetero-L4-CKA-Q8 (8-bit affine uint8 + zlib on both 512xd uplink features and 2x64x64 downlink kernel blocks)"
 }
